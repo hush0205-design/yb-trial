@@ -58,7 +58,7 @@ function gahunHtml(i){ const t = Array.from(GAHUN[i].t), ks = t.map((c, k) => k)
   const at = ks.sort(() => r() - 0.5).slice(0, Math.min(ks.length - 2, Math.max(0, (LINE.gahun.used[i] || 0) - K.gahunRotFrom + 1)));
   return alienHtml(t.map((c, k) => at.includes(k) ? glyphs(c, i * 97 + k) : c).join('')); }
 
-const K = { tycFourAt: 6, tycFourEvery: 45000, tycFourLen: 350, tycLedgerAt: 8, tycLedgerP: 0.002, tycIAt: 9, tycIP: 0.35, tycGahunAt: 10, tycGahunDelay: 1400, tycEff: 0.08, tycDotAt: 9, villEvery: 5, villTea: 4,   // 갈두포(19_village, ✳ 12/6): 장은 닷새마다(실제 날짜), 장날 정직한 차 한 근 값 4푼
+const K = { tycFourAt: 6, tycFourEvery: 45000, tycFourLen: 350, tycLedgerAt: 8, tycLedgerP: 0.002, tycIAt: 9, tycIP: 0.35, tycGahunAt: 10, tycGahunDelay: 1400, tycEff: 0.08, tycDotAt: 9, villEvery: 5, villTea: 10,   // 갈두포(19_village, 12/6 선생님): 장은 닷새마다(실제 날짜), 장날 정직한 차 한 근 값 1전
     // 타이쿤인 척하다 미쳐 가는 장치(19_tycoon, ✳ 12/6): 광기 단계 문턱·간격·확률, 별채 사람 한 명(셋째부터)마다 가주 광기 +8%
   earHintPages: 6, earHintIdle: 5000, earHintEvery: 7000,   // 첫 넘김 힌트(15_small): 이 쪽 수 전까지, 이만큼 가만있으면, 이 간격으로 귀퉁이가 들썩
   askHour: [7, 19], askWait: [60e3, 150e3], askOddFrom: 2, askOdd: 0.4, askStart: 30, askPer: 40,   // 해독 의뢰(19_ask): 오는 때(시), 들어온 뒤 몇 분에, 셋째(0부터 2)부터 이 확률로 같은 종이, 한 줄이 풀리는 쪽 수
