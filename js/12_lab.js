@@ -103,7 +103,7 @@ const working = k => arrived(k) && Date.now() - S.st[k].arr > T_PUSH && (k === '
 const deskOwner = d => allKeys().find(k => S.st[k] && S.st[k].desk === d && !S.st[k].gone) || null;
 const freeDesk = () => Object.keys(LAB_DESKS).find(d => S.owned[d] && !deskOwner(d)) || null;
 const aletterShow = () => { const k = curApplicant(); return !!k && reveal('al_' + k, true); };   // 사랑채가 열리면 사랑채 서안 위(19_sarang)
-const curApplicant = () => allKeys().filter(k => S.st[k] && S.st[k].at && !S.st[k].replied && !S.st[k].gone && !(STAFF[k] && STAFF[k].later && S.st[k].read)).sort((a, b) => S.st[a].at - S.st[b].at)[0] || null;
+const curApplicant = () => allKeys().filter(k => S.st[k] && S.st[k].at && !S.st[k].replied && !S.st[k].gone && !(STAFF[k] && STAFF[k].later && S.st[k].read)).sort((a, b) => (isGen(a) - isGen(b)) || S.st[a].at - S.st[b].at)[0] || null;   // 메인 편지가 밀린 지원서 뒤에 묻히지 않게(12/6 오정림이 안 옴)
 
 // 별채의 길: 문 → 책상 옆 → 의자를 빼고 앉음 (한서진과 같은 몸짓, 책상 자리만 다름)
 function labPath(e, d){
@@ -372,11 +372,11 @@ function labTick(dt){
   if (!S.bangAt) return;
   if (typeof sideTick === 'function') sideTick(dt);
   const now = Date.now(), smw = stOf('smw'), ojr = stOf('ojr');
-  if (!curApplicant()){
+  if (!ojr.at && smw.read && now >= smw.at + 60000 && ((S.sweatSec||0) >= 600 || now >= smw.at + 1800000)){ ojr.at = now; save(); knock(); }   // 땀 흘린 시간이 모두 합쳐 10분을 넘으면(아니면 30분 뒤) — 답 안 한 지원서가 있어도 옴(12/6)
+  else if (!curApplicant()){
     const gArr = genKeys().filter(arrived), gHired = genKeys().filter(k => S.st[k].replied && !S.st[k].quit).length;   // 그만둔 사람 자리는 다시 채움
     const gPages = gArr.reduce((a, k) => a + (S.st[k].pages||0), 0);
     if (!smw.at && gArr.length >= 2 && gPages >= 200){ smw.at = now; save(); knock(); }                                   // 별채가 함께 2권을 넘긴 뒤
-    else if (!ojr.at && smw.read && now >= smw.at + 60000 && ((S.sweatSec||0) >= 600 || now >= smw.at + 1800000)){ ojr.at = now; save(); knock(); }   // 땀 흘린 시간이 모두 합쳐 10분을 넘으면(아니면 30분 뒤)
     else if (gHired < GEN_MAX && !S.bangOff && now >= (S.genNext || S.bangAt + 120000)){ S.genN = (S.genN || 0) + 1; const g = stOf('g' + S.genN); g.at = now; if (S.bangKind && S.bangKind !== 'plain') g.kind = S.bangKind; save(); knock(0.7); }
   }
   for (const k of allKeys()){

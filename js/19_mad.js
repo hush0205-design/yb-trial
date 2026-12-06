@@ -23,7 +23,7 @@ function madBoost(k){                                                           
 function madAdd(n){
   if (!madOn()) return;
   const was = myMad();
-  S.mad = (S.mad || 0) + n * (Date.now() < (S.sijoUntil || 0) ? 0.5 : 1);
+  S.mad = (S.mad || 0) + n * (Date.now() < (S.sijoUntil || 0) ? 0.5 : 1) * tycEffK() * gahunK('mad');   // 사람이 많을수록 빨리(19_tycoon)
   if (myMad() !== was && typeof tlog === 'function') tlog('가주 광기 단계 ' + myMad());
   if (was < 13 && myMad() >= 13 && (S.fear || 0) <= K.madLockFear) S.madBroke = true;   // 13단계에 닿는 그 순간에 간(겁)이 없으면 붕괴 — 남아 있으면 그 대는 머묾
   if (myMad() >= 2 && !S.mirrorDay) S.mirrorDay = dayKey() + 1;
@@ -38,6 +38,7 @@ function madTick(dt){
   if (calmUntil !== madCalmSeen){ if (calmUntil > madCalmSeen){ if (S.tea > 0) S.tea = Math.max(0, S.tea - K.teaCup); else { S.seaTea = (S.seaTea || 0) + 1; if (!hasRelic('pot_dry')) madAdd(K.madTea); } } madCalmSeen = calmUntil; }   // 정직한 차(19_house)가 있으면 그것으로 — 광기 없음
   const mg = (S.margins || []).length; if (mg > madMarg){ madAdd(K.madMargin * (mg - madMarg)); madMarg = mg; }
   if (S.relicBox && S.scene === 'seogo' && typeof seaCount === 'function') madAdd(dt * K.madSea * seaCount());
+  if (madOn()) madAdd(dt * K.madHouse * madHouseN());   // ③ 집이 커질수록(지은 채·바다 유물) 가만히 있어도
   if (!madOn()) return;
   // 연구원
   const near = d => allKeys().some(j => S.st[j] && (S.st[j].changed || rMadSt(j) >= 5) && !S.st[j].gone && LAB_DESKS[S.st[j].desk] && Math.abs(LAB_DESKS[S.st[j].desk][0] - LAB_DESKS[d][0]) === 15);   // 간을 두고 온 사람·넋이 나간 사람(5단계) 곁
@@ -61,6 +62,26 @@ function madTick(dt){
     else if (now >= madSndAt){ madSndAt = 0; if (Math.random() < 0.5) knock(0.18); else noise(0.6, 300, 0.05, 'bandpass'); } }
 }
 let madSndAt = 0;
+// 가주가 직접 넘기지 않아도 광기가 참(11/7 선생님 "갈수록 가주는 책을 안 읽는데 어떻게 차게?" — 넷 다)
+// ① 전해 들어도: 쪽지·일지·보고를 처음 읽을 때(쓴 사람들이 미쳐 있을수록 더) ② 사람에게서: 광기 깊은 연구원 창을 열 때(하루 한 번) ③ 집에서: 지은 채·바다 유물이 늘수록(madTick) ④ 꿈에서: 오래 비우고 오면
+const madAvgR = () => { const ks = allKeys().filter(k => S.st[k] && S.st[k].arr && !S.st[k].gone); return ks.length ? ks.reduce((a, k) => a + rMadSt(k), 0) / ks.length : 0; };
+HOOK.ov.push(() => {
+  if (!madOn()) return;
+  const h3 = (ovBody.querySelector('h3') || {}).textContent || '', txt = ovBody.innerText.slice(0, 80);
+  if (/쪽지|일지|답장|보고/.test(h3)){ const key = hash([...(h3 + txt)].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7), 3).toFixed(6);
+    S.heard = S.heard || []; if (!S.heard.includes(key)){ S.heard = S.heard.concat([key]).slice(-200); madAdd(K.madHear * (1 + madAvgR() / 4)); save(); } }
+  const who = allKeys().find(k => S.st[k] && S.st[k].arr && h3.includes(DEF(k).name));
+  if (who && rMadSt(who) >= 2){ const s = S.st[who]; if (s.nearDay !== dayKey()){ s.nearDay = dayKey(); madAdd(K.madNear * rMadSt(who)); save(); } }
+});
+const madHouseN = () => (S.land ? Object.values(S.land).filter(p => p.done).length : 0) + (typeof seaCount === 'function' ? seaCount() : 0);
+HOOK.tick.push(() => {   // ④ 꿈: 들어온 뒤 한 번
+  if (S.stage !== 'room' || S.ended || window.BOOTING || S.dreamSeen === PREV_SEEN || !madOn()) return;
+  S.dreamSeen = PREV_SEEN; const hrs = (Date.now() - PREV_SEEN) / 3600e3;
+  if (hrs >= K.madDreamH && myMad() >= 2){ madAdd(K.madDream * Math.min(3, Math.floor(hrs / 8) + 1));
+    pushNote('<h3>쪽지</h3>' + vlet(['가주께.', '간밤에 서고에 불이 켜져 있었습니다.', '가주께서 밤새 서안에 앉아 계셨습니다.', '책장 넘기는 소리가 아침까지 났습니다.'], S.rArrived ? '한서진 올림.' : '오정림 올림.', 'min(40vh,280px)'));
+    if (typeof tlog === 'function') tlog('꿈: 밤새 서안에'); }
+  save();
+});
 // 가주 광기가 오를 때마다 사람들이 알아챔(11/7 선생님 "명시적으로 알려 줘야 — 한서진 쪽지, 오정림이 차를 가져다주며 찻잔 밑 쪽지로 진정하라고")
 const MAD_NOTES = {
   2:  ['sj',  ['가주께.', '요즘 글을 오래 들여다보십니다.', '눈을 좀 쉬게 하십시오.', '차를 한 잔 드시지요.']],

@@ -209,6 +209,7 @@ function hmDraw(){
     const W = { seogo: 84, sarang: 66, lab: 56, haeng: 92, museum: 58 }[I.kind] || 60;
     hmHouse(g, x, y, s, W, { lit: I.lit, low: I.kind === 'haeng', numaru: I.kind === 'sarang' });
   }
+  for (const f of HOOK.hmap) f(g, plots);
   if (night){ g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(18,22,40,.42)'; g.fillRect(0, 0, HM_W, HM_H); g.restore();   // 밤: 어둡게, 불 켠 방만 남음
     for (const { I, at: [x, y, s] } of plots) if (I.lit) inkBlot(g, x, y - 12 * s, 30 * s, 'rgba(240,180,90,A)', 0.45); }
   tornEdge(g, HM_W, HM_H, r, 10, [[0, 420, 40, 12], [2, 140, 40, 14]], [[HM_W, HM_H, 26]]);
