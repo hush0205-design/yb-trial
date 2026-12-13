@@ -8,7 +8,7 @@ const SIB = [   // [자리, 족보 곁 글, 곱하는 것]
 ];
 const sibK = k => ((SIB[S.sib] || [])[2] || {})[k] || 1;
 (() => { if (LINE.gen <= 17 || !document.getElementById('bReName')) return;
-  const names = SIB.map(() => pickName()), row = iName.closest('.row');
+  const names = SIB.map((b, i) => i === 0 && LINE.nextName && LINE.nextName.gen === LINE.gen ? LINE.nextName.n : pickName()), row = iName.closest('.row');   // 맏이 = 족보에 흐리게 먼저 적혀 있던 이름(19_jokbo unbornRow)
   if (S.sib == null){ S.sib = 0; save(); }
   row.insertAdjacentHTML('afterend', '<div class="row" id="sibRow" style="flex-wrap:wrap;gap:4px 10px">' + SIB.map((b, i) =>
     `<span class="rec" data-sib="${i}" style="font-size:13px;cursor:pointer;opacity:${i === S.sib ? 1 : .5}">${b[0]} ${esc(names[i])}<span style="display:block;font-size:11px;opacity:.7">${b[1]}</span></span>`).join('') + '</div>');
