@@ -1,12 +1,12 @@
 'use strict';
 // ───────── 시험 기록 ─────────
 // 남에게 설명 없이 해 보게 할 때, 어디서 오래 머물렀는지 보려고 남김.
-// 화면을 보고 있던 시간만 세고(다른 앱으로 가 있던 시간은 빼고), 처음 겪은 일만 한 줄씩 적음.
+// 화면을 보고 있던 시간만 세고(다른 앱으로 가 있던 시간은 빼고), 처음 겪은 일만 한 줄씩 적음(대마다 다시).
 S.tlog = S.tlog || { sec:0, ev:[] };
 function tlog(txt){
   const L = S.tlog.ev;
-  if (L.length >= 400 || L.some(e => e[1] === txt)) return;
-  L.push([Math.round(S.tlog.sec), txt]);
+  if (L.length >= K.tlogMax || L.some(e => e[1] === txt && (e[2] || 17) === LINE.gen)) return;   // 같은 일은 대마다 한 번(12/13 — 18세부터 기록이 비던 것)
+  L.push([Math.round(S.tlog.sec), txt, LINE.gen]);
 }
 setInterval(() => { if (document.visibilityState === 'visible') S.tlog.sec += 1; }, 1000);
 function tlogOv(html){

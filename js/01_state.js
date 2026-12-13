@@ -9,13 +9,24 @@ const S = Object.assign({
 }, JSON.parse(localStorage.getItem(SAVE) || '{}'));
 S.opt = Object.assign({ horiz:false, mute:false, fast:false, gameTime:false }, S.opt); S.sideRead = S.sideRead || {}; S.owned = S.owned || {};
 let resetting = false;
-const save = () => { if (!resetting) localStorage.setItem(SAVE, JSON.stringify(S)); };
+// 창이 둘이면 나중에 연 창만 저장(12/13 — 옛 창이 새 대를 옛 판으로 덮어써 대가 건너뛰고 사람이 남던 것)
+const TAB_ID = Math.random().toString(36).slice(2); localStorage.setItem('yeobaek_tab', TAB_ID);
+function tabOk(){
+  if (localStorage.getItem('yeobaek_tab') === TAB_ID) return true;
+  resetting = true;
+  if (!document.getElementById('elsewhere')){ const d = document.createElement('div'); d.id = 'elsewhere';
+    d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0c0a08f2;color:#d9c9a8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-size:16px;text-align:center;padding:24px';
+    d.innerHTML = '<div>서고는 다른 창에서 열려 있다.</div><button class="btn" style="color:#d9c9a8;border-color:#d9c9a866">이 창에서 연다</button>';
+    d.querySelector('button').addEventListener('click', () => location.reload()); document.body.appendChild(d); }
+  return false;
+}
+const save = () => { if (!resetting && tabOk()) localStorage.setItem(SAVE, JSON.stringify(S)); };
 // ───────── 가문(LINE): 족보·가환록·유품·가훈첩·열린 것 — 환생해도 안 지움(설정의 '처음부터'만 지움) ─────────
 const LINE = Object.assign({ v:1, sur:'', bon:'', gen:17, jokbo:[], gahun:{ used:{} }, relics:[], codex:{}, odd:{}, books:[], feats:{}, reached:{}, trace:null, mode:'basic', ending:{}, limits:{} },
   JSON.parse(localStorage.getItem(LINE_KEY) || '{}'));
 LINE.limits = Object.assign({ leave:4, rice:5, tea:3, borrow:3, away:10, night:3 }, LINE.limits);           // 일반 엔딩 한도(아무도 오지 않다: 떠난 사람 넷 / 쌀독이 비다: 닷새) — 유품·가훈·연구로 늘어남
 if (!LINE.sur && S.sur){ LINE.sur = S.sur; LINE.bon = S.bon; }           // 환생이 생기기 전에 시작한 판
-const saveLine = () => { if (!resetting) localStorage.setItem(LINE_KEY, JSON.stringify(LINE)); };
+const saveLine = () => { if (!resetting && tabOk()) localStorage.setItem(LINE_KEY, JSON.stringify(LINE)); };
 const genName = g => g === LINE.gen ? (S.name || '') : ((LINE.jokbo.find(j => j.gen === g) || {}).name || '');
 const NUMHJ = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
 const genHj = n => (n >= 20 ? NUMHJ[Math.floor(n/10)] + '十' : n >= 10 ? '十' : '') + NUMHJ[n % 10];   // 17 → 十七
@@ -59,6 +70,7 @@ function gahunHtml(i){ const t = Array.from(GAHUN[i].t), ks = t.map((c, k) => k)
   return alienHtml(t.map((c, k) => at.includes(k) ? glyphs(c, i * 97 + k) : c).join('')); }
 
 const K = { tycFourAt: 6, tycFourEvery: 45000, tycFourLen: 350, tycLedgerAt: 8, tycLedgerP: 0.002, tycIAt: 9, tycIP: 0.35, tycGahunAt: 10, tycGahunDelay: 1400, tycEff: 0.08, tycDotAt: 9, villEvery: 5, villTea: 10,   // 갈두포(19_village, 12/6 선생님): 장은 닷새마다(실제 날짜), 장날 정직한 차 한 근 값 1전
+  tlogMax: 1000,   // 시험 기록(13_log) 최대 줄 수 — 대마다 다시 적게 되어 400에서 늘림(12/13)
   villPageLot: 100, villPageV: 50, villAntK: 3, villLit: 4,   // 갈두포 장꾼(✳ 12/13): 장날 한 번 사 가는 쪽(한 권) · 그 값(5전) · 앞 대에 판 유물이 골동품으로 나올 때 값 배수 · 포구 쪽 불 켜지는 집 수 한도
     // 타이쿤인 척하다 미쳐 가는 장치(19_tycoon, ✳ 12/6): 광기 단계 문턱·간격·확률, 별채 사람 한 명(셋째부터)마다 가주 광기 +8%
   earHintPages: 6, earHintIdle: 5000, earHintEvery: 7000,   // 첫 넘김 힌트(15_small): 이 쪽 수 전까지, 이만큼 가만있으면, 이 간격으로 귀퉁이가 들썩
