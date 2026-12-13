@@ -82,6 +82,7 @@ function addBook(id, v){
   else if (id === 'wet'){ if (typeof wetRead === 'function') wetRead(v); }
   else if (id === 'jour'){ if (typeof jourRead === 'function') jourRead(v); }   // 젖은 장(19_sea) — 다 풀면 더 넘겨도 아무것도 안 늘어남
   else if (id === 'ask'){ if (typeof askRead === 'function') askRead(v); }     // 해독 의뢰 종이(19_ask)
+  else if (S.unread) S.unread = Math.max(0, S.unread - v);         // 장꾼에게 판 쪽(19_village)을 먼저 다시 읽어 메움
   else if (S.D < T.jEnd) S.D += v * carryK();                        // 첫 책도 다 풀면 더 안 늘어남 · 앞 대가 푼 줄은 빨리(02_text, 기획서 23절)
 }
 function checkDongui(){

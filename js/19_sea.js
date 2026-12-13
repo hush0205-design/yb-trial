@@ -154,7 +154,7 @@ function showSeaFolk(){
 function seaSell(id, again){
   if (!S.sea || !S.sea[id]) return;
   const n = id === 'shell' ? S.sea.shell : 1, sum = SEA_PRICE[id] * n, nm = id === 'kelp' ? '해초 책갈피' : id === 'rub' ? '비석 탁본' : `조개껍질 ${n}개`;
-  S.sea[id] = 0; S.money = (S.money || 0) + sum; S.seaSoldN = seaSoldN() + 1; ledger(`물가의 사람들에게 ${josa(nm, '을', '를')} 넘김 + ${fmtM(sum)}`); sCoin(); save();
+  S.sea[id] = 0; S.money = (S.money || 0) + sum; S.seaSoldN = seaSoldN() + 1; LINE.sold = (LINE.sold || []).concat([{ id, n, v: sum, gen: LINE.gen }]).slice(-6); saveLine(); ledger(`물가의 사람들에게 ${josa(nm, '을', '를')} 넘김 + ${fmtM(sum)}`); sCoin(); save();
   if (typeof tlog === 'function') tlog('유물 팜: ' + nm + ' ' + fmtM(sum));
   again();
 }

@@ -72,7 +72,7 @@ const DLINES = (() => { const L = []; DONGUI_SRC.forEach((p,i) => {
   else { const t = p.note.replace(/<br>/g, ' '); L.push(['', glyphs(t, 320+i), t]); }
 }); return L; })();
 const PER = 60;
-const BF = { id:'first',  L:()=>LINES,  start:i => lineStart(i), per:60, D:()=>S.D };
+const BF = { id:'first',  L:()=>LINES,  start:i => lineStart(i), per:60, D:()=>Math.max(0, S.D - (S.unread||0)) };   // unread: 장꾼에게 판 쪽만큼 풀었던 글자가 도로 낯설어짐(19_village) — 보이는 글자만, 문턱은 S.D
 const BD = { id:'dongui', L:()=>DLINES, start:i => i*15, per:25, D:()=>S.dD||0 };
 const curB = () => S.curBook === 'dongui' ? BD : (typeof LEAF !== 'undefined' && LEAF[S.curBook]) || BF;   // LEAF = 젖은 장(19_sea)·13세 일지(19_deep)
 const ITEMS = ['first', 'dongui', 'map', 'wet', 'jour', 'ask'];
