@@ -91,8 +91,9 @@ const K = { chairSec: 400, lockDrawMad: 9, oddGhostAt: 6, rosterMoveAt: 8, lampK
   fearRest: 0.003,   // 책을 덮어 두면 가주 겁이 초당 이만큼 가라앉음(08 tick — 한계 0.8에서 4분 반쯤)
   techIdu: 1.1, techCopy: 2/3, techSecPer: 1200, techTide: 0.5, techTideTime: 0.75, techMarginMad: 1.3,   // 연구(19_tech): 이두 해독 배수 · 필사 요령 시간 배수 · 한 권짜리 연구를 쓰는 초 · 물길 읽기 허탕 배수·머무는 시간 배수 · 여백 보는 눈 손 넘김 광기 배수
   seaFolkMore: 3,   // 물가의 사람들이 유물을 산 번수만큼 대문 앞에 더 서는 사람 수의 끝(19_ask)
-  nightChange: 7200, nightSnd: [40e3, 90e3], rosterDays: 3, madHear: 4, madNear: 6, madHouse: 0.0008, madDreamH: 6, madDream: 30,   // 가주가 직접 안 읽어도 차는 광기(19_mad, 11/7): 쪽지·일지 처음 읽을 때 · 미친 연구원 창(하루 한 번, 단계×) · 지은 채·바다 유물 하나마다 초당 · 이만큼(시간) 넘게 비우면 꿈(8시간마다, 셋까지)
+  nightChange: 7200, nightSnd: [40e3, 90e3], rosterDays: 3, smwPages: 200, smwDays: 1, madHear: 4, madNear: 6, madHouse: 0.0008, madDreamH: 6, madDream: 30,   // 가주가 직접 안 읽어도 차는 광기(19_mad, 11/7): 쪽지·일지 처음 읽을 때 · 미친 연구원 창(하루 한 번, 단계×) · 지은 채·바다 유물 하나마다 초당 · 이만큼(시간) 넘게 비우면 꿈(8시간마다, 셋까지)
  madFxAt: { eye: 5, crawl: 6, tent: 8, doc: 6, swarm: 8, morph: 7 }, madFxGap: [150, 420],   // madFx(19_madfx): 환각이 시작되는 광기 단계 · 다음 환각까지 초(5단계 기준, 깊을수록 짧아짐)
+    // smwPages·smwDays: 서명우 편지(12_lab smwDue) — 별채가 함께 이만큼 넘기거나(베낀 한 권 = 100쪽), 방을 붙이고 이 날수가 지나면(12/26 ✳)
     // rosterDays: 명부의 한 명(19_ends) — 떠난 사람의 책상을 이 날수만큼 비워 두면 끝(11/5 ✳)
     // 밤에 일 시키다(19_ends): 낮 사람을 밤에 남겨 둔 시간(초)이 이만큼 쌓이면 변함 · 그 흔적으로 밤에 책장 넘기는 소리가 나는 간격(ms)
   backDays: 1, backFear: 0.8,   // 되부르기(19_empty): 밀린 것을 보낸 뒤 며칠 만에 다시 지원서 · 돌아온 사람의 겁 차는 빠르기 배수

@@ -97,6 +97,13 @@ const allKeys = () => ['smw', 'ojr', ...Object.keys(S.st).filter(isGen)];
 const genKeys = () => Object.keys(S.st).filter(isGen);
 const stOf = k => (S.st[k] = S.st[k] || {});
 const arrived = k => !!(S.st[k] && S.st[k].arr);
+const cameGen = () => genKeys().filter(k => arrived(k) || S.st[k].back);   // 한 번이라도 별채에 온 일반 연구원 — 되불러(19_empty) 아직 안 온 이도 셈(12/26 서명우 편지가 막히던 것)
+// 넘긴 쪽 + 되불리기 전에 넘긴 쪽(past) + 베낀 책 한 권에 100쪽(12/26 — 베끼는 일만 시키면 쪽이 0이라 서명우 → 오정림 → 바다가 모두 막히던 것)
+const labDone = k => { const s = S.st[k]; if (s.copyN == null) s.copyN = oldCopyN(k); return (s.pages||0) + s.copyN * COPY_PAGES; };
+const oldCopyN = k => { const s = S.st[k], nm = DEF(k).name;   // 권수를 안 적던 판(12/26 전)의 저장: 별채 이야기에 남은 '다 베꼈다' 줄과 베낀 시간으로 어림
+  return Math.max((S.sideLog || []).filter(l => l[1].startsWith(nm) && l[1].includes('한 권을 다 베꼈다')).length, isCopy(s.item) ? Math.floor(Math.max(0, (s.work||0) - (s.pages||0) * DEF(k).sec) / copySec()) : 0); };
+const cameGenPages = () => cameGen().reduce((a, k) => a + labDone(k) + (S.st[k].past||0), 0);
+const smwDue = now => { const n = cameGen().length; return (n >= 2 && cameGenPages() >= K.smwPages) || (n >= 1 && now >= S.bangAt + DAY_MS() * K.smwDays); };   // 둘이 함께 두 권 / 아니면 방을 붙이고 하루(한 사람이라도 왔으면) — 어느 쪽으로든 영영 막히지는 않게
 const dusk = () => { const h = gameHour(); return h >= 18 && h < 22; };
 const present = k => arrived(k) && !S.st[k].gone && !S.st[k].stand && (k === 'smw' || DEF(k).night || S.st[k].nightKeep || (!isNight() && !(DEF(k).early && dusk())));   // 해 지기 전에 가는 사람은 노을이 들면 먼저 감    // 서명우는 늘 있음(낮엔 눈을 감고 쉼), 밤일 하는 이도 늘 있음
 const working = k => arrived(k) && Date.now() - S.st[k].arr > T_PUSH && (k === 'smw' ? isNight() : present(k));
@@ -374,7 +381,7 @@ function labTick(dt){
   if (typeof sideTick === 'function') sideTick(dt);
   const now = Date.now(), smw = stOf('smw'), ojr = stOf('ojr');
   if (!ojr.at && smw.read && now >= smw.at + 60000 && ((S.sweatSec||0) >= 600 || now >= smw.at + 1800000)){ ojr.at = now; save(); knock(); }   // 땀 흘린 시간이 모두 합쳐 10분을 넘으면(아니면 30분 뒤) — 답 안 한 지원서가 있어도 옴(12/6)
-  else if (!smw.at && genKeys().filter(arrived).length >= 2 && genKeys().filter(arrived).reduce((a, k) => a + (S.st[k].pages||0), 0) >= 200){ smw.at = now; save(); knock(); }   // 별채가 함께 2권을 넘긴 뒤 — 답 안 한 지원서가 있어도 옴(12/12, 서명우가 막히면 오정림도 안 옴)
+  else if (!smw.at && smwDue(now)){ smw.at = now; save(); knock(); }   // 별채가 함께 2권을 넘긴 뒤 — 답 안 한 지원서가 있어도 옴(12/12, 서명우가 막히면 오정림도 안 옴)
   else if (!curApplicant()){
     const gHired = genKeys().filter(k => S.st[k].replied && !S.st[k].quit).length;   // 그만둔 사람 자리는 다시 채움
     if (gHired < GEN_MAX && !S.bangOff && now >= (S.genNext || S.bangAt + 120000)){ S.genN = (S.genN || 0) + 1; const g = stOf('g' + S.genN); g.at = now; if (S.bangKind && S.bangKind !== 'plain') g.kind = S.bangKind; save(); knock(0.7); }
@@ -382,7 +389,7 @@ function labTick(dt){
   for (const k of allKeys()){
     const s = S.st[k];
     if (s && s.replied && !s.arr && !s.gone && now >= s.due){
-      s.arr = now; s.work = 0; s.pages = 0; s.fear = 0; save();
+      s.arr = now; s.work = 0; if (s.back) s.past = (s.past||0) + labDone(k); s.pages = 0; s.copyN = 0; s.fear = 0; save();
       const v = S.scene === 'lab' ? 1 : 0.35;                                                          // 서고에 있으면 벽 너머로 희미하게
       knock(v);
       for (let t = 300; t < WALK_MS; t += 560) setTimeout(() => sStep(0.16*v), t);

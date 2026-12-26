@@ -122,7 +122,7 @@ function setStaffItem(k, it){
 function copyWork(k, s, dt){
   s.copyAcc = (s.copyAcc||0) + dt;
   if (s.copyAcc < copySec()) return;
-  const c = COPY[s.item]; S.copies = (S.copies || []).concat([s.item]);
+  const c = COPY[s.item]; if (s.copyN == null) s.copyN = oldCopyN(k); s.copyN++; S.copies = (S.copies || []).concat([s.item]);
   S.sideLog = (S.sideLog || []).concat([['sj', `${josa(DEF(k).name, '이', '가')} ${c.name.split('(')[0]} 한 권을 다 베꼈다. 문갑 위에 올려 두었다.`]]).slice(-40);
   if (!S.copyNoteDone){ S.copyNoteDone = true; pushNote('<h3>쪽지</h3>' + vlet(['가주께.', '베낀 사본은 문갑 위에 올려 두었습니다.', '세책점 거간이 대문 앞에 오면', '넘겨주시면 값을 쳐 줄 것입니다.'], '한서진 올림.', 'min(44vh,320px)')); }
   if (!S.dealerAt) S.dealerAt = Date.now() + 60000;
