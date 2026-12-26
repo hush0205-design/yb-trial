@@ -41,7 +41,7 @@ const GAHUN = [
   { t:'남에게 손 벌리지 마라', oweHold:1, note:['이 가훈 아래 사람들은 녹봉이 밀려도 하루 더 버텼다.', '이 가훈 아래 서고 사람들은 밀린 녹봉에도 하루씩 더 남았다.'] },   // 별호 '손 벌리지 않은 이'로 풀림(19_feats)
   { t:'본 것은 적어 두라',   fear:0.7, copy:0.8, note:['이 가훈 아래 가주는 이상한 것을 보고도 덜 떨었다.', '이 가훈 아래 가주들은 본 것을 적느라 덜 떨었으나, 사본은 더디 나왔다.'] },   // 별호 '눈 밝은 이'로 풀림(19_feats, 11/1 ✳)
 ];
-const gahunK = k => ((GAHUN[S.gahun] || {})[k] || 1) * (k === 'fear' && S.trace === 'hasty' ? K.hastyFear : 1) * (k === 'fear' && S.samsin === 'calm' ? K.samsinCalm : k === 'read' && S.samsin === 'eye' ? K.samsinEye : 1) * (typeof sibK === 'function' ? sibK(k) : 1);   // 삼신(19_forget) · 형제 성향(19_sib)
+const gahunK = k => ((GAHUN[S.gahun] || {})[k] || 1) * (k === 'fear' && S.trace === 'hasty' ? K.hastyFear : 1) * (k === 'fear' && S.samsin === 'calm' ? K.samsinCalm : k === 'read' && S.samsin === 'eye' ? K.samsinEye : 1) * (typeof sibK === 'function' ? sibK(k) : 1) * (typeof comboK === 'function' ? comboK(k) : 1);   // 삼신(19_forget) · 형제 성향(19_sib) · 유품 짝(19_combo)
 // 훅: 뒤 파일이 앞 파일의 함수를 감싸는 대신 여기에 넣음(코드 정리 설계 3절 — 건드리는 것부터 하나씩)
 const HOOK = { tick:[], desk:[], ov:[], dolls:{ gate:[] }, hmap:[] };   // hmap: 가옥도 그림 위에 덧그리는 함수들(19_tycoon 사람 점)   // desk: 서안을 누를 때 먼저 묻는 함수들(true면 책을 펴지 않음, 19_deep 일지 마지막 장) · dolls.gate: 대문 앞 인형 목록을 주는 함수들(19_money 거간·19_dig 돌아오는 사람·19_safe 짐 싼 사람) · ov: 기록 창이 열린 뒤 부르는 함수들(19_mad 화면 오염)
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };   // 받침에 따라 은/는·이/가
@@ -69,7 +69,11 @@ function gahunHtml(i){ const t = Array.from(GAHUN[i].t), ks = t.map((c, k) => k)
   const at = ks.sort(() => r() - 0.5).slice(0, Math.min(ks.length - 2, Math.max(0, (LINE.gahun.used[i] || 0) - K.gahunRotFrom + 1)));
   return alienHtml(t.map((c, k) => at.includes(k) ? glyphs(c, i * 97 + k) : c).join('')); }
 
-const K = { tycFourAt: 6, tycFourEvery: 45000, tycFourLen: 350, tycLedgerAt: 8, tycLedgerP: 0.002, tycIAt: 9, tycIP: 0.35, tycGahunAt: 10, tycGahunDelay: 1400, tycEff: 0.08, tycDotAt: 9, villEvery: 5, villTea: 10,   // 갈두포(19_village, 12/6 선생님): 장은 닷새마다(실제 날짜), 장날 정직한 차 한 근 값 1전
+const K = { chairSec: 400, lockDrawMad: 9, oddGhostAt: 6, rosterMoveAt: 8, lampKeepMs: 15000, fearSpread: 0.3, brushShakeAt: 8, brushSelfAt: 10, afterMad: 0.15, afterStayAt: 12, setAgainAt: 8, setGlyphAt: 11,   // 작은 장면(19_scene2 ✳): 의자 소리가 날 때까지(초 꼴) · 서랍이 풀리는·기이록 낯선 줄·명부가 자리 옮기는 광기 단계 · 등잔을 다시 켜기까지 · 곁자리 겁이 옮는 몫 · 붓이 떨리는·혼자 긋는 단계 · 잔상이 단계마다 길어지는 초·눌어붙는 단계 · 설정 글자가 바뀌는 단계
+  docCome: 2, paperP: 0.15, paperMad: 1.5, clumsyDays: [4, 9], seaLoanAt: 100, seaLoan: 500, ratDays: 4, copyRumorAt: 4, copyRumorEvery: 3, askBackAt: 3, limLedger: 2, limTea: 1, limEonhae: 1,   // 사람·편지·빚(19_folk ✳): 의원이 오기까지(날) · 사본으로 녹을 받는 몫·그 사람 광기 배수 · 일꾼 쪽지(날) · 물가의 빚(이 돈 밑이면, 빌려주는 돈) · 쥐 · 판 사본 소문 · 되팔린 사본 의뢰가 오기 시작하는 판 권수 · 한도가 늘어나는 몫(치부하는 법 → 쌀독, 다경·제다소 → 차, 언해 → 세책)
+  depthMad: [0, 4, 7], depthMadFlip: 15, layerStart: 30, layerPer: 40,   // 단계마다 더 깊이(19_layer): 마지막 장이 읽히는 가주 광기 단계(처음·두 번째·세 번째) · 일지는 다 풀었는데 그 단계에 못 미칠 때 한 번 넘기는 광기 곱(보통 3 — 몇 시간씩 두드리지 않게) · 없던 장 한 줄이 풀리기 시작하는 간격·글자 한 단에 드는 양
+  relicOut: 3,   // 새 대에 서안에 꺼내 둘 유품 수(19_combo ✳)
+  tycFourAt: 6, tycFourEvery: 45000, tycFourLen: 350, tycLedgerAt: 8, tycLedgerP: 0.002, tycIAt: 9, tycIP: 0.35, tycGahunAt: 10, tycGahunDelay: 1400, tycEff: 0.08, tycDotAt: 9, villEvery: 5, villTea: 10,   // 갈두포(19_village, 12/6 선생님): 장은 닷새마다(실제 날짜), 장날 정직한 차 한 근 값 1전
   tlogMax: 1000,   // 시험 기록(13_log) 최대 줄 수 — 대마다 다시 적게 되어 400에서 늘림(12/13)
   villPageLot: 100, villPageV: 50, villAntK: 3, villLit: 4,   // 갈두포 장꾼(✳ 12/13): 장날 한 번 사 가는 쪽(한 권) · 그 값(5전) · 앞 대에 판 유물이 골동품으로 나올 때 값 배수 · 포구 쪽 불 켜지는 집 수 한도
     // 타이쿤인 척하다 미쳐 가는 장치(19_tycoon, ✳ 12/6): 광기 단계 문턱·간격·확률, 별채 사람 한 명(셋째부터)마다 가주 광기 +8%

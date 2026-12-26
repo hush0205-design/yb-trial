@@ -74,9 +74,9 @@ const DLINES = (() => { const L = []; DONGUI_SRC.forEach((p,i) => {
 const PER = 60;
 const BF = { id:'first',  L:()=>LINES,  start:i => lineStart(i), per:60, D:()=>Math.max(0, S.D - (S.unread||0)) };   // unread: 장꾼에게 판 쪽만큼 풀었던 글자가 도로 낯설어짐(19_village) — 보이는 글자만, 문턱은 S.D
 const BD = { id:'dongui', L:()=>DLINES, start:i => i*15, per:25, D:()=>S.dD||0 };
-const curB = () => S.curBook === 'dongui' ? BD : (typeof LEAF !== 'undefined' && LEAF[S.curBook]) || BF;   // LEAF = 젖은 장(19_sea)·13세 일지(19_deep)
+const curB = () => S.curBook === 'dongui' ? BD : typeof layerOn === 'function' && layerOn() && (S.curBook || 'first') === 'first' ? BX : (typeof LEAF !== 'undefined' && LEAF[S.curBook]) || BF;   // BX = 다 푼 첫 책 뒤에 나온 장(19_layer) · LEAF = 젖은 장(19_sea)·13세 일지(19_deep)
 const ITEMS = ['first', 'dongui', 'map', 'wet', 'jour', 'ask'];
-const INAME = { first:'제목 없는 책', dongui:'동의보감 三', map:'지도', wet:'젖은 책 조각', jour:'반쯤 쓴 일지', ask:'맡은 종이' };
+const INAME = { first:'제목 없는 책', dongui:'동의보감 三', map:'지도', wet:'젖은 책 조각', get jour(){ return jourName(); }, ask:'맡은 종이' };
 function ensureLoc(){
   if (S.loc) return;
   S.loc = { first: S.owned.desk ? 'desk' : 'desk', dongui: S.rArrived ? 'shelf' : null, map: S.mapFound ? 'shelf' : null };   // 동의보감 三은 한서진이 들고 옴(10/7)

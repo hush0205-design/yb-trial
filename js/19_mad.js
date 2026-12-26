@@ -33,9 +33,9 @@ function madAdd(n){
 let madFlipSeen = lastFlip, madCalmSeen = calmUntil, madMarg = (S.margins || []).length;
 function madTick(dt){
   if (lastFlip !== madFlipSeen){ madFlipSeen = lastFlip;
-    const b = S.curBook || 'first', trace = b === 'wet' || b === 'jour' ? 3 : 1;          // 시조의 흔적은 가주만, 세 배
+    const b = S.curBook || 'first', trace = b === 'jour' && jourAll() && !endReady() ? K.depthMadFlip : b === 'wet' || b === 'jour' ? 3 : 1;          // 시조의 흔적은 가주만, 세 배
     if (!(S.owned.lamp && S.lampOut)) madAdd(K.madFlip * trace * brakeK(S.fear) * (typeof marginSeen === 'function' && marginSeen() ? K.techMarginMad : 1) * (typeof techOn === 'function' && techOn('cheop') ? K.techCheopMad : 1)); }   // 겹쳐 읽기: 빠른 대신 손 넘김마다 광기가 더
-  if (calmUntil !== madCalmSeen){ if (calmUntil > madCalmSeen){ if (S.tea > 0) S.tea = Math.max(0, S.tea - K.teaCup); else { S.seaTea = (S.seaTea || 0) + 1; if (!hasRelic('pot_dry')) madAdd(K.madTea); } } madCalmSeen = calmUntil; }   // 정직한 차(19_house)가 있으면 그것으로 — 광기 없음
+  if (calmUntil !== madCalmSeen){ if (calmUntil > madCalmSeen){ if (S.tea > 0) S.tea = Math.max(0, S.tea - K.teaCup); else { S.seaTea = (S.seaTea || 0) + 1; if (!relicOn('pot_dry')) madAdd(K.madTea); } } madCalmSeen = calmUntil; }   // 정직한 차(19_house)가 있으면 그것으로 — 광기 없음
   const mg = (S.margins || []).length; if (mg > madMarg){ madAdd(K.madMargin * (mg - madMarg)); madMarg = mg; }
   if (S.relicBox && S.scene === 'seogo' && typeof seaCount === 'function') madAdd(dt * K.madSea * seaCount());
   if (madOn()) madAdd(dt * K.madHouse * madHouseN());   // ③ 집이 커질수록(지은 채·바다 유물) 가만히 있어도
@@ -44,15 +44,14 @@ function madTick(dt){
   const near = d => allKeys().some(j => S.st[j] && (S.st[j].changed || rMadSt(j) >= 5) && !S.st[j].gone && LAB_DESKS[S.st[j].desk] && Math.abs(LAB_DESKS[S.st[j].desk][0] - LAB_DESKS[d][0]) === 15);   // 간을 두고 온 사람·넋이 나간 사람(5단계) 곁
   const gain = (item, f, k) => dt * K.madR * brakeK(f) * (item === 'map' || item === 'wet' || item === 'jour' ? 1.5 : 1) * (eyesOf(k) ? 1 : 0.3);   // 두 눈을 잃으면 보이는 것에서 오는 광기는 안 받음
   if (S.rArrived && !isNight() && !S.errs.sj && itemAt('rdesk')){ S.rMad = (S.rMad || 0) + gain(itemAt('rdesk'), S.jin ? 0 : S.rFear, 'sj') * oweMad('sj'); }
-  const potDry = hasRelic('pot_dry');   // 유품 마른 찻주전자: 이것으로 끓인 차는 연구원이 마셔도 광기가 안 쌓임(11/5 ✳)
+  const potDry = relicOn('pot_dry');   // 유품 마른 찻주전자: 이것으로 끓인 차는 연구원이 마셔도 광기가 안 쌓임(11/5 ✳)
   if ((S.rSteam || 0) > (S.rMadTea || 0)){ S.rMadTea = S.rSteam; if (!potDry) S.rMad = (S.rMad || 0) + K.madTeaR * oweMad('ojr'); }
   for (const k of allKeys()){
     const s = S.st[k]; if (!s || !s.arr || s.gone) continue;
     if ((s.steam || 0) > (s.madTea || 0)){ s.madTea = s.steam; if (!potDry) s.mad = (s.mad || 0) + K.madTeaR * oweMad('ojr'); }
     if (!working(k) || S.errs[k] || isCopy(s.item) || !s.item) continue;
-    s.mad = (s.mad || 0) + gain(s.item, s.changed ? 0 : s.fear, k) * (LAB_DESKS[s.desk] && near(s.desk) ? 1.5 : 1);
+    s.mad = (s.mad || 0) + gain(s.item, s.changed ? 0 : s.fear, k) * (s.paper ? K.paperMad : 1) * (LAB_DESKS[s.desk] && near(s.desk) ? 1.5 : 1);
   }
-  if (S.docFrom == null && (rMadSt('sj') >= 3 || allKeys().some(k => S.st[k] && rMadSt(k) >= 3))){ S.docFrom = dayKey() + 1; save(); }
   if ((S.rMad || 0) >= K.madRAt[6]) S.rMad = K.madRAt[6] - 1;                             // 한서진은 6단계에서 멈춤(변형은 굴 이야기 — 韓瑞津, 19_deep)
   for (const k of allKeys()){ const s = S.st[k]; if (!s || s.gone || s.changed || s.mad7 || rMadSt(k) < 7 || S.errs[k] || !working(k)) continue;
     s.mad7 = true; madLimit(k, !!STAFF[k] || Math.random() < 2/3); }   // 7단계 한계: 변형 2 : 소실 1(발굴 설계와 같은 규칙) — 메인(서명우·오정림)은 책이 놓아주지 않아 늘 변형(11/5 ✳)
@@ -197,13 +196,13 @@ HOOK.ov.push(() => {
 // ── 동경(구리 거울): 문갑 위 ──
 M.mirror = model(5, 5, 1, (x, y) => { const d = (x - 2) ** 2 + (y - 2) ** 2; return d > 5 ? null : d > 2 ? '#7a5a2a' : (x + y) % 3 ? '#a88a52' : '#c4a870'; });
 const MIRROR_FACE = ['얼굴이 또렷이 비친다.', '눈가가 조금 흐리게 비친다. 닦아도 그대로다.', '얼굴 가장자리가 번져 있다. 닦아도 그대로다.', '두 눈이 번져 보이지 않는다. 입은 또렷하다.'];
-const mirrorShow = () => S.D >= T.door && (hasRelic('mirror') || (!!S.mirrorDay && dayKey() >= S.mirrorDay));
+const mirrorShow = () => S.D >= T.door && (relicOn('mirror') || (!!S.mirrorDay && dayKey() >= S.mirrorDay));
 OBJ.push({ id:'mirror', x:19.5, y:-22, z:9, rot:0, on:()=>'mungap', onOrder:0.03, m:()=>'mirror', show:()=> mirrorShow() && !sarangOn(), glow:()=> !S.mirrorSeen,
   click:()=>{ S.mirrorSeen = true; save();
-    const back = bookDone('first') || hasRelic('mirror') ? `뒷면 눈금이 읽힌다. 넋이 ${Math.min(100, Math.round((S.mad || 0) / K.madAt[12] * 100))}푼 흩어졌다.` : '뒷면에 눈금처럼 새긴 낯선 글자가 둘러 있다: ' + alienHtml(glyphs('넋이 몇 푼 흩어졌나', 131));
+    const back = bookDone('first') || relicOn('mirror') ? `뒷면 눈금이 읽힌다. 넋이 ${Math.min(100, Math.round((S.mad || 0) / K.madAt[12] * 100))}푼 흩어졌다.` : '뒷면에 눈금처럼 새긴 낯선 글자가 둘러 있다: ' + alienHtml(glyphs('넋이 몇 푼 흩어졌나', 131));
     openOv(`<h3>동경(銅鏡)</h3>구리 거울. 문갑 위에 엎어져 있었다. 누가 꺼내 두었는지 모른다.<br><br>${MIRROR_FACE[Math.min(3, myMad())]}<br><br><span style="font-size:13px">${back}</span>`); } });
 
-// ── 의원: 누군가 넋이 크게 흔들린 다음 날 낮에 옴 ──
+// ── 의원: 대문에 청하는 글을 붙이면(19_folk) 며칠 뒤 낮에 옴 ──
 const DOC_O = { robe:['#d8d2c0', '#c8c0aa', '#a29a84'], belt:'#5a4a3a', belt2:'#3a2e22', hat:'gat' };
 let DOCDOLL = null;
 const docHere = () => S.docFrom != null && dayKey() >= S.docFrom && !isNight() && gameHour() >= 9;   // 처음 맥을 짚은 뒤로는 사흘마다 다시 옴
@@ -219,12 +218,12 @@ const soulPun = k => Math.min(100, Math.round(rMadOf(k) / K.madRAt[6] * 100));
 function docLeave(){ S.docFrom = dayKey() + K.docEvery; S.docKnock = false; save(); }
 function showDoctor(){
   if (!S.docSeen){
-    openOv(`<h3>의원</h3>읍내에서 왔다는 의원. 별채에서 누가 헛것을 본다는 말을 들었다고 한다.<br>맥을 짚어 보겠다고 한다.<div style="text-align:center;margin-top:14px"><button class="btn rec" id="bDoc" style="color:var(--ink);border-color:#00000066">맥을 짚게 한다 — ${fmtM(K.docFee)}</button></div>`);
+    openOv(`<h3>의원</h3>대문의 글을 보고 왔다는 의원. 약 보따리가 없다.<br>「저는 눈을 봅니다.」<div style="text-align:center;margin-top:14px"><button class="btn rec" id="bDoc" style="color:var(--ink);border-color:#00000066">맥을 짚게 한다 — ${fmtM(K.docFee)}</button></div>`);
     document.getElementById('bDoc').addEventListener('click', ev => { ev.stopPropagation();
       if ((S.money || 0) < K.docFee) return openOv('<h3>의원</h3>궤짝에 엽전이 모자란다. 의원은 다음에 오겠다며 돌아간다.', () => { S.docFrom = dayKey() + 1; S.docKnock = false; save(); });
       S.money -= K.docFee; ledger(`의원 맥값 - ${fmtM(K.docFee)}`); S.docSeen = true; docLeave(); sCoin();
       openOv('<h3>의원</h3>한 사람씩 맥을 짚고 눈꺼풀을 뒤집어 본다.<br><br>' + docWho().map(k => `${docNm(k)} — 넋이 ${soulPun(k)}푼 흩어졌다.`).join('<br>') + (S.trace === 'liver' ? '<br><br>가주의 맥도 짚더니, 한참 말이 없다가 간이 없다고 한다.' : '')
-        + '<br><br><span style="font-size:13px;opacity:.75">눈을 오래 들여다보더니, 다시 오겠다고 한다.</span>');
+        + '<br><br><span style="font-size:13px;opacity:.75">눈을 오래 들여다보더니, 사람을 물리고 잠깐 보자고 한다.</span>', () => { S.docFrom = dayKey(); S.docKnock = true; save(); });   // 물러간 게 아니라 곁에 남아 눈 이야기를 함
       if (typeof tlog === 'function') tlog('의원이 맥을 짚음'); });
     return;
   }
@@ -242,6 +241,7 @@ function eyeTake(k){
   const r = Math.random(), st = rMadSt(k), ok = r < K.eyeOk || r >= 1 - K.eyeGreat;
   if (k === 'sj') S.rEyes = eyesOf('sj') - 1; else S.st[k].eyes = eyesOf(k) - 1;
   if (ok){ const v = K.madRAt[st - 2]; if (k === 'sj') S.rMad = v; else S.st[k].mad = v; }   // 한 단계 내려감
+  if (r >= 1 - K.eyeGreat) S.eyeSaw = true;
   S.eyeJar = (S.eyeJar || 0) + 1; docLeave();
   if (typeof tlog === 'function') tlog('눈을 덜어 냄: ' + k + (ok ? '' : ' (그대로)'));
   openOv(`<h3>의원</h3>${docNm(k)}의 한쪽 눈을 덜어 내고 흰 천을 감아 준다.<br><br>`

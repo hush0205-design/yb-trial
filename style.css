@@ -158,7 +158,9 @@
   .side .pg { font-size:11px; opacity:.5; margin-top:22px; }
   .spine { display:flex; justify-content:space-between; }
   .vletter { writing-mode:vertical-rl; height:min(58vh, 420px); font-size:16px; line-height:2.1; letter-spacing:1px; overflow-x:auto; padding:4px 2px; margin:0 auto;
-    background-image:repeating-linear-gradient(to left, transparent 0 calc(2.1em - 1px), #6a4a2a22 calc(2.1em - 1px) 2.1em); }
+    background-image:repeating-linear-gradient(to left, transparent 0 calc(var(--col, 2.1em) - 1px), #6a4a2a22 calc(var(--col, 2.1em) - 1px) var(--col, 2.1em)); }
+  .vletter { max-width:100%; box-sizing:border-box; }   /* 넘치면 편지 안에서 옆으로 밀림 — 첫 줄(오른쪽)부터 보임 */
+  @media (max-width:480px) { .vletter { --col:1.58em; line-height:1.58; height:min(58vh, 480px); } }   /* 폰: 편지 한 통이 한눈에(12/26 — 첫 줄이 잘려 보이던 것) */
   .vletter .sign { margin-block-start:2.5em; }
   .vletter .tcy { text-combine-upright:all; -webkit-text-combine:horizontal; }   /* 세로 편지의 숫자는 한 칸에 세워 씀(눕지 않게, 10/6) */
   .opt { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #00000022; padding:10px 0; }
@@ -189,6 +191,9 @@
   #afterimg { position:fixed; left:50%; top:42%; transform:translate(-50%,-50%); writing-mode:vertical-rl; font-size:24px; letter-spacing:6px;
     color:#e8dcc0; opacity:0; pointer-events:none; z-index:11; text-shadow:0 0 8px #000; white-space:nowrap; }
   #afterimg.go { animation:afterimg 1.2s ease-out; }
+  #afterimg.stay { opacity:.09; }   /* 깊은 단계: 서고에 눌어붙음(19_scene2) */
+  .selfStroke { position:fixed; width:46px; height:7px; margin:-4px 0 0 -46px; background:#120e0a; border-radius:60% 20% 50% 30%; transform:rotate(-14deg); pointer-events:none; z-index:60; animation:selfStroke 2.6s ease-out both; }
+  @keyframes selfStroke { 0% { clip-path:inset(0 100% 0 0); opacity:.85; } 25% { clip-path:inset(0); opacity:.85; } 100% { clip-path:inset(0); opacity:0; } }
   @keyframes afterimg { 0% { opacity:0; } 15% { opacity:.32; } 100% { opacity:0; } }
 /* 끝 장면·환생 (19_rebirth, 10/7) */
 #endScene { position:fixed; inset:0; z-index:40; background:#050403; display:flex; align-items:center; justify-content:center; animation:endIn 2.4s ease both; }

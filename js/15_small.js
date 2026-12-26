@@ -81,7 +81,7 @@ HOOK.tick.push((dt, now) => { if (!bookOpen || (S.earned || 0) >= K.earHintPages
 setInterval(() => {
   if (S.stage !== 'room' || !S.rArrived || !isNight() || (S.knock3 || 0) >= 2 || Math.random() > 0.06) return;
   S.knock3 = (S.knock3 || 0) + 1; S.knock3At = Date.now(); save();   // 1분 반 안에 대문에 나가 보면 기이록(19_odd)
-  [0, 260, 520].forEach(ms => setTimeout(() => noise(0.12, 110, 0.4, 'lowpass'), ms));
+  buzz(3); [0, 260, 520].forEach(ms => setTimeout(() => noise(0.12, 110, 0.4, 'lowpass'), ms));
 }, 60000);
 
 // 먼지: 사흘 넘게 비우면 서안에 먼지 — 닦으려 하면 먼지 위에 이미 손가락 자국(손해는 없음)
@@ -118,7 +118,7 @@ function ghostDesk(){ return DESK_IDS.find(d => S.owned[d] && !deskOwner(d)) || 
 M.ghostSit = model(6, 5, 12, (x, y, z) => { if (z >= 10) return x >= 2 && x <= 3 && y >= 1 && y <= 3 ? '#14110e' : null; if (z >= 5) return x >= 1 && x <= 4 && y >= 1 && y <= 3 ? '#1a1612' : null; return x >= 1 && x <= 4 && y <= 3 ? '#1a1612' : null; });
 const ghostNight = () => isNight() && !!ghostDesk() && hash(dayKey(), 13) < 0.5 && S.ghostGone !== dayKey();
 LAB_OBJ.push({ id:'ghostSit', get x(){ const d = ghostDesk(); return d ? LAB_DESKS[d][0] : 0; }, get y(){ const d = ghostDesk(); return d ? LAB_DESKS[d][1] - 6 : 0; }, rot:0, m:()=>'ghostSit',
-  show:()=> ghostNight(), alpha:()=> 0.16 + 0.04*Math.sin(performance.now()/900), click:()=>{ S.ghostGone = dayKey(); save(); } });
+  show:()=> ghostNight(), alpha:()=> 0.16 + 0.05*Math.sin(performance.now()/1000*1.7), click:()=>{ S.ghostGone = dayKey(); save(); } });
 STAFF.ojr.diary.push([900, '오늘 찻잔을 거두니 사람 수보다 하나 많았다. 누가 마셨는지 모르겠다. 잔을 하나 더 씻었다.']);
 
 // 덮은 뒤 잔상: 책을 덮으면 마지막에 읽던 줄이 서고 화면에 잠깐 비쳤다 사라짐(나중엔 광기가 오를수록 오래 남음)
@@ -127,7 +127,7 @@ const afterEl = document.createElement('div'); afterEl.id = 'afterimg'; document
     const lines = [...facesEl.querySelectorAll('.ln')].map(el => el.innerText.trim()).filter(t => /[가-힣]{2}/.test(t));   // 풀린 글이 있는 줄만
     const t = lines[lines.length - 1];
     cb0();
-    if (t){ afterEl.textContent = t.slice(0, 24); afterEl.classList.remove('go'); void afterEl.offsetWidth; setTimeout(() => afterEl.classList.add('go'), 1150); }
+    if (t){ afterEl.textContent = t.slice(0, 24); afterEl.style.animationDuration = 1.2 + K.afterMad * myMad() + 's'; afterEl.classList.remove('go'); void afterEl.offsetWidth; setTimeout(() => afterEl.classList.add('go'), 1150); }
   }; }
 // 종이 더미(10/31 선생님 "숫자가 커지는 걸 눈으로"): 다 넘긴 장을 버리지 못해 궤짝 곁에 쌓아 둠 — 넘긴 총량(S.earned)이 K.pileAt에 닿을 때마다 한 층씩 높아짐
 const pileLv = () => K.pileAt.filter(n => (S.earned || 0) >= n).length;

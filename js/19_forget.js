@@ -48,6 +48,6 @@ HOOK.tick.push(() => { if (S.stage !== 'room' || S.ended || !S.genInit || !LINE.
   if (S.samsin === 'coin'){ S.money = (S.money || 0) + K.samsinCoin; ledger('윗목에 엽전 꾸러미가 놓여 있었다 + ' + fmtM(K.samsinCoin)); }
   save(); });
 // 남긴 수정 문진: 다음 대 처음부터 서안 곁에
-function forgetTick(){ if (S.genInit && hasRelic('glass') && !S.glassRelic){ S.glassRelic = true; S.owned.glass = true; save(); } }
+function forgetTick(){ if (S.genInit && relicOn('glass') && !S.glassRelic){ S.glassRelic = true; S.owned.glass = true; save(); } }
 
 HOOK.tick.push(() => { if (S.stage !== 'room' || S.ended) return; forgetTick(); });

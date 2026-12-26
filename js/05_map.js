@@ -89,6 +89,9 @@ function drawMap(){
     g.lineCap = 'butt';
   }
   if (m >= 3){ g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.arc(965, 590, 26, Math.PI, 0); g.stroke(); g.fillStyle = '#1a140f'; g.beginPath(); g.arc(965, 590, 18, Math.PI, 0); g.fill(); vtext(g, mapLabel('窟', 614, 40, 8), 965, 640, 30, INK); }   // 해안 동굴
+  if ((S.depth || 0) >= 1 && S.dig.went.cave){ g.strokeStyle = INK; g.lineWidth = 2;   // 물 아래 계단(19_layer): 굴 앞에서 바다 쪽으로 내려가는 층층
+    for (let k = 0; k < 6; k++){ g.globalAlpha = 0.95 - k * 0.12; g.beginPath(); g.moveTo(1022 + k * 9, 668 + k * 11); g.lineTo(1066 + k * 9, 668 + k * 11); g.stroke(); } g.globalAlpha = 1; vtext(g, '階', 1118, 690, 26, INK, 0.9); }
+  if ((S.depth || 0) >= 2 && S.dig.went.stair){ g.strokeStyle = INK; g.lineWidth = 3; g.strokeRect(1103, 752, 34, 48); g.lineWidth = 1.4; g.beginPath(); g.moveTo(1120, 752); g.lineTo(1120, 800); g.moveTo(1097, 776); g.lineTo(1143, 776); g.stroke(); vtext(g, '門', 1167, 784, 26, INK, 0.9); }   // 바다 밑의 문: 빗장이 바깥에 걸림
   if (m >= 4) vtext(g, mapLabel('물이빠지면열린다', 501, 50, MAP_NEED - 50 + 40), 1030, 470, 24, INK, 0.85);   // 생긴 글: 풀어야 읽힘
   if (m >= 5){ g.strokeStyle = '#3a2e22'; g.lineWidth = 1.6; const hx = (cx, cy, rr) => { g.beginPath(); for (let k = 0; k < 6; k++){ const a = Math.PI/3*k + Math.PI/6; (k ? g.lineTo : g.moveTo).call(g, cx + Math.cos(a)*rr, cy + Math.sin(a)*rr); } g.closePath(); g.stroke(); };
     [[905,650],[925,650],[915,667],[895,667],[935,667],[915,633]].forEach(([x,y]) => hx(x, y, 10)); }   // 자라 등딱지 무늬
@@ -99,6 +102,7 @@ function drawMap(){
     [[nm, 1, 0], ['氏', 1, 1], ['藏', 0, 0], ['書', 0, 1]].forEach(([ch, cx2, cy2]) => g.fillText(ch, sx + 15 + cx2 * 28, sy - sz + 25 + cy2 * 27));
     for (let k = 0; k < 40; k++) g.fillRect(sx + r() * sz, sy - sz + r() * sz, 1 + r() * 3, 1 + r() * 2);   // 인주가 덜 묻은 자리
     g.restore(); }
+  digDots(g);
   tornEdge(g, MAPW, MAPH, r, 22, [[0, 520, 60, 26], [1, 300, 50, 22], [2, 1180, 70, 30], [3, 700, 55, 20]], [[MAPW, 0, 70], [0, MAPH, 46]]);
   return c;
 }

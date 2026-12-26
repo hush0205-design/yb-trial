@@ -31,7 +31,7 @@ HOOK.tick.push((dt) => { if (S.stage !== 'room' || S.ended) return;
         t.fear = Math.min(1, (t.fear || 0) + dt * readFear(t.item || 'first') * DEF(j).fearK * K.seaWhisper);
         if (!s.whisper && working('ojr')){ s.whisper = true; save(); pushNote('<h3>쪽지</h3>' + vlet(['가주께.', `一. ${DEF(k).name},`, `곁자리 ${DEF(j).name}에게`, '밤새 무어라 속삭임.'], '오정림 올림.', 'min(40vh,280px)')); } } }
     if (s.sea && s.fired && !S.seaExpel){ S.seaExpel = DEF(k).name; save(); }                         // 내보낸 사람은 물가의 사람들 쪽에
-    if (s.sea && s.gone && !s.replied && !S.seaReject){ S.seaReject = DEF(k).name.slice(0, -1) + (DEF(k).name.slice(-1) === '수' ? '순' : '수'); save(); }   // 돌려보낸 사람
+    if (s.gone && !s.replied && !S.seaReject){ S.seaReject = DEF(k).name.slice(0, -1) + (DEF(k).name.slice(-1) === '수' ? '순' : '수'); save(); }   // 돌려보낸 사람
   }
   if (!built('museum')) return;
   const today = dayKey(); if (S.scrDay == null){ S.scrDay = today; return; }

@@ -13,7 +13,7 @@ const DESK_COST = { ld1:100, ld2:150, ld3:250, ld4:400, ld5:600 };
 const TEA_T = [32, -20];   // 별채 다탁 자리
 const GEN_MAX = 3;   // 체험판에서 받는 일반 연구원 수(남은 두 자리는 메인 몫)
 const KNUM = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열하나', '열둘', '열셋', '열넷', '열다섯', '열여섯', '열일곱', '열여덟', '열아홉', '스물'];   // 명부가 아홉을 넘으면 숫자로 나오던 것(11/5)
-const KCNT = n => ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두', '열세', '열네', '열다섯', '열여섯', '열일곱', '열여덟', '열아홉', '스무'][n] || n;   // 세는 말 앞(한 줄·세 가지)
+const KCNT = n => ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두', '열세', '열네', '열다섯', '열여섯', '열일곱', '열여덟', '열아홉', '스무'][n] || (n < 30 ? '스물' + KCNT(n - 20) : n);   // 세는 말 앞(한 줄·세 가지)
 
 // 마루: 길게 깐 널, 서고 바닥보다 밝음
 M.labFloor = model(76,54,1,(x,y)=> (y%5===0 || (x + Math.floor(y/5)*23)%31===0) ? '#2e2015' : ((Math.floor(y/5))%2 ? '#4a3421' : '#45301f'));
@@ -220,8 +220,8 @@ for (const [d, [dx, dy]] of Object.entries(LAB_DESKS)){
   const prev = DESK_IDS[DESK_IDS.indexOf(d) - 1];
   const who = () => { const k = deskOwner(d); return k && arrived(k) ? k : null; };
   LAB_OBJ.push({ id:d, x:dx, y:dy, rot:0, m:()=>'ldesk', buy:{ cost:DESK_COST[d], name:'별채 책상' }, show:()=> !prev || !!S.owned[prev],
-    click:()=>{ const k = who(); if (k) showStaff(k); else showItem(d); } });
-  LAB_OBJ.push({ id:'c_' + d, x:dx, get y(){ const k = who(); return k ? staffState(k).chair : dy - 7; }, rot:0, m:()=>'chair', show:()=>!!S.owned[d] });
+    click:()=>{ const k = who(); if (k) showStaff(k); else vacantDesk(d); } });
+  LAB_OBJ.push({ id:'c_' + d, x:dx, get y(){ const k = who(); return k ? staffState(k).chair : dy - 7 - (S.chairD === d ? 3 : 0); }, rot:0, m:()=>'chair', show:()=>!!S.owned[d] });
   LAB_OBJ.push({ id:'i_' + d, x:dx - 2, y:dy, z:11, rot:0, on:()=>d, m:()=> itemModel(S.st[who()].item), show:()=>{ const k = who(); return !!k && !!S.st[k].item; }, click:()=>showStaff(who()) });
   LAB_OBJ.push({ id:'t_' + d, x:dx + 3.5, y:dy + 1.5, z:11, rot:0, on:()=>d, onOrder:0.02, m:()=>'cup', show:()=>{ const k = who(); return !!k && present(k) && Date.now() < (S.st[k].calm||0); }, alpha:()=> cupAlpha(S.st[who()].calm), click:()=>showStaff(who()) });
 }
@@ -243,7 +243,8 @@ function goScene(sc){
   if (sc === 'seogo' && S.bangAt && !S.labDoorNoted && !S.labSeen){ S.labDoorNoted = true; save();   // 창 대신 문이 그냥 생기고(빛남) 쪽지 한 줄(흐름 점검 10/8)
     if (S.rArrived) pushNote('<h3>쪽지</h3>' + vlet(['가주께.', '별채로 드는 문을 열어 두었습니다.'], '한서진 올림.', 'min(30vh,200px)')); }
 }
-const knock = (v = 1) => { noise(0.12, 110, 0.4*v, 'lowpass'); setTimeout(() => noise(0.12, 110, 0.35*v, 'lowpass'), 260); };
+const buzz = n => { if (!S.opt.noBuzz && navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(Array.from({ length: n * 2 - 1 }, (_, i) => i % 2 ? 180 : 50)); };   // 폰 진동: 두드린 번수만큼(설정에서 끔)
+const knock = (v = 1) => { if (v >= 0.5) buzz(2); noise(0.12, 110, 0.4*v, 'lowpass'); setTimeout(() => noise(0.12, 110, 0.35*v, 'lowpass'), 260); };
 
 // 기록들
 const vlet = (lines, sign, h = 'min(52vh,380px)') => `<div class="vletter rec" style="height:${h}">${lines.join('<br>')}<div class="sign">${sign}</div></div>`;

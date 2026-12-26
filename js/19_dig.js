@@ -52,6 +52,7 @@ function startDig(lead, hands){
   if (typeof tlog === 'function') tlog('발굴 떠남: ' + team.map(digName).join('·'));
 }
 const digWhere = () => typeof DEST !== 'undefined' && S.dig.cur && S.dig.cur.dest ? DEST[S.dig.cur.dest].n : '여울';   // 간 곳 이름(목적지는 19_deep)
+const roOf = w => (w.charCodeAt(w.length - 1) - 0xAC00) % 28 === 8 ? w + '로' : josa(w, '으로', '로');   // 굴로·계단으로·바위로
 const digNote = (lines, sign) => pushNote('<h3>쪽지</h3>' + vlet(['가주께.', ...lines], sign, 'min(44vh,320px)'));
 function firstDoneSeen(){                                   // 다 푼 첫 책이 넘어가는 걸 처음 봄(06_turn flip) → 한서진 쪽지, 바닷가 쪽지를 읽었으면 문 곁에 보퉁이
   if (S.doneSeen || !S.rArrived) return;
@@ -114,7 +115,7 @@ function digGateDoll(k){
 HOOK.dolls.gate.push(() => Object.keys(S.errs).filter(k => S.errs[k] && S.errs[k].dig && errScene(k) === 'gate').map(digGateDoll));
 
 // 빈자리(또는 떠나는 사람)를 누르면
-{ const ss = showStaff; showStaff = function(k){ const er = k && S.errs[k]; if (er && er.dig){ const sc = errScene(k); return openOv(`<h3>${digName(k)}</h3>${sc === 'away' ? `${digWhere()}에 갔다. 자리가 비어 있다.` : sc === 'gate' ? '대문 앞에 서 있다. 바닷가에서 돌아온 것이다.' : S.dig.cur && S.dig.cur.back.includes(k) ? `${digWhere()}에서 돌아와 자리로 가는 중이다.` : `보퉁이를 메고 ${digWhere()}로 떠나는 중이다.`}<br>${digLeft(k)}`); } return ss(k); }; }
+{ const ss = showStaff; showStaff = function(k){ const er = k && S.errs[k]; if (er && er.dig){ const sc = errScene(k); return openOv(`<h3>${digName(k)}</h3>${sc === 'away' ? `${digWhere()}에 갔다. 자리가 비어 있다.` : sc === 'gate' ? '대문 앞에 서 있다. 바닷가에서 돌아온 것이다.' : S.dig.cur && S.dig.cur.back.includes(k) ? `${digWhere()}에서 돌아와 자리로 가는 중이다.` : `보퉁이를 메고 ${roOf(digWhere())} 떠나는 중이다.`}<br>${digLeft(k)}`); } return ss(k); }; }
 { const sa = showAway; showAway = function(k){ const er = S.errs[k]; if (er && er.dig) return openOv(`<h3>${digName(k)}의 자리</h3>비어 있다. ${digWhere()}에 갔다.<br>${digLeft(k)}`); return sa(k); }; }
 { const sr = showResearcher; showResearcher = function(){ const er = S.errs.sj; if (er && er.dig && errScene('sj') !== 'seogo') return openOv(`<h3>연구원의 자리</h3>비어 있다. 한서진은 ${digWhere()}에 갔다.<br>${digLeft('sj')}`); return sr(); }; }
 function digLeft(k){
@@ -127,7 +128,7 @@ function digLeft(k){
 { const ow = offlineWork; offlineWork = function(){ if (S.errs.sj && S.errs.sj.dig && errNow('sj')){ const a = S.rArrived; S.rArrived = 0; const r = ow(); S.rArrived = a; return r; } return ow(); }; }
 // 문갑: 발굴 기록
 { const lr = labRecs; labRecs = function(recs){ lr(recs);
-    if (S.dig.n) recs.push(['발굴 — 여울', () => '<h3>발굴 — 여울</h3>' + (S.dig.log || []).slice().reverse().map(e => `<div style="margin:8px 0">${new Date(e.t).getMonth()+1}월 ${new Date(e.t).getDate()}일 — 반장 ${digName(e.lead)}, ${e.hands.map(digName).join('·')}.${e.first ? ' 젖은 책 조각·붓·해초 책갈피를 주움.' : ' 조개껍질뿐.'}${e.late.length ? ` ${josa(e.late.join('·'), '은', '는')} 늦게 나옴.` : ''}</div>`).join('')]); }; }
+    if (S.dig.n) recs.push(['발굴 — 바닷가', () => '<h3>발굴 — 바닷가</h3>' + (S.dig.log || []).slice().reverse().map(e => `<div style="margin:8px 0">${new Date(e.t).getMonth()+1}월 ${new Date(e.t).getDate()}일 — ${e.dest ? DEST[e.dest].n + ', ' : ''}반장 ${digName(e.lead)}, ${e.hands.map(digName).join('·')}.${e.dest ? (e.lost ? ' 찾지 못함.' : e.got && e.got.length ? ' ' + e.got.join('·') + '.' : ' 조개껍질뿐.') + (e.missing.length ? ` ${josa(e.missing.join('·'), '이', '가')} 보이지 않음.` : '') : e.first ? ' 젖은 책 조각·붓·해초 책갈피를 주움.' : ' 조개껍질뿐.'}${e.late.length ? ` ${josa(e.late.join('·'), '은', '는')} 늦게 나옴.` : ''}</div>`).join('')]); }; }
 DRAWERS.push(['다섯째 서랍 — 바다에서 온 것', /발굴/]);
 // 시험용: 구간 18 — 돌아오기 직전부터
 // 구간 18(digJump) 처리는 19_gather.js 끝에서.

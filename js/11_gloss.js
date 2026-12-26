@@ -159,5 +159,6 @@ function recGloss(){
   };
   return '<h3>낱말 장부</h3>'
     + (S.gl.org.length ? '<div class="glMe" style="margin-bottom:8px">한서진이 일지를 쓰는 틈틈이 정리해 둔 것.</div>' : '')
-    + keys.map(line).join('');
+    + keys.map(line).join('')
+    + (S.gl.look.some(k => k.includes('守津')) && S.gl.look.some(k => k.includes('瑞津')) ? '<div class="glE" style="margin-top:10px">守津 ─── 韓瑞津<br>같은 글자다.</div>' : '');
 }

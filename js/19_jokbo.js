@@ -38,7 +38,7 @@ function showCodex(){
   const ids = Object.keys(END);
   openOv('<h3>가환록(家患錄)</h3><div style="font-size:12px;opacity:.6;margin-bottom:8px">집안에 든 우환을 대마다 적어 둔 책. 겪은 일만 그려져 있다.</div>'
     + ids.map((id, i) => LINE.codex[id]
-      ? `<div style="margin:14px 0" data-cx="${id}"><b>${END[id].name}</b>${LINE.codex[id].n > 1 ? ` <span style="font-size:12px;opacity:.55">— ${LINE.codex[id].n}번</span>` : ''}${endCanvas('min(240px,60vw)')}${esc(LINE.codex[id].line)}${END[id].only ? `<div style="font-size:13px;margin-top:6px">${END[id].only()}</div>` : ''}</div>`
+      ? `<div style="margin:14px 0" data-cx="${id}"><b>${END[id].name}</b>${LINE.codex[id].n > 1 ? ` <span style="font-size:12px;opacity:.55">— ${LINE.codex[id].n}번</span>` : ''}${endCanvas('min(240px,60vw)')}${esc(LINE.codex[id].line)}${LINE.codex[id].open ? '<div style="font-size:12px;opacity:.6">빗장을 열어 둔 채였다.</div>' : ''}${END[id].only ? `<div style="font-size:13px;margin-top:6px">${END[id].only()}</div>` : ''}</div>`
       : `<div style="margin:14px 0;opacity:.35"><div style="width:min(240px,60vw);aspect-ratio:2/1;margin:6px auto;border:1px solid #00000044;background:#00000010"></div><div style="text-align:center">${alienHtml(glyphs(END[id].name, 700 + i))}</div></div>`).join(''));
   ovBody.querySelectorAll('[data-cx]').forEach(el => endPic(el.querySelector('.endPic'), el.dataset.cx));
 }
@@ -87,6 +87,6 @@ function showDocbox(){
   on('dJ', () => showJokboSheet()); on('dF', () => openOv(featsHtml()));
   on('dC', () => showCodex());
   on('dG', () => openOv('<h3>가훈첩</h3>' + GAHUN.map((g, i) => { const u = LINE.gahun.used[i] || 0; if (!gahunOpen().includes(i)) return '';
-    return `<div style="margin:10px 0"><b>${gahunHtml(i)}</b>${S.gahun === i ? ' <span style="font-size:12px;opacity:.55">— 지금</span>' : ''}<br><span style="font-size:13px;opacity:.8">${u ? g.note[Math.min(1, u - 1)] + ` (${u}대)` : '아직 이 가훈으로 산 가주가 없다.'}</span></div>`; }).join('')));
-  on('dR', () => openOv('<h3>유품</h3>' + LINE.relics.map(r => RELIC[r] ? `<div style="margin:10px 0"><b>${RELIC[r].name}</b><br><span style="font-size:13px">${RELIC[r].desc}</span></div>` : '').join('')));
+    return `<div style="margin:10px 0"><b>${gahunHtml(i)}</b>${S.gahun === i ? ' <span style="font-size:12px;opacity:.55">— 지금</span>' : ''}<br><span style="font-size:13px;opacity:.8">${u ? g.note[Math.min(1, u - 1)] + ` (${u}대)` : '아직 이 가훈으로 산 가주가 없다.'}</span>${COMBO.filter(c => c[0] === i && comboNote(c)).map(c => `<br><span style="font-size:13px;opacity:.8">${c[3]}</span>`).join('')}</div>`; }).join('')));
+  on('dR', () => openOv('<h3>유품</h3>' + LINE.relics.map(r => RELIC[r] ? `<div style="margin:10px 0"><b>${RELIC[r].name}</b>${S.relicOut && r !== 'key' ? ` <span style="font-size:12px;opacity:.55">— ${relicOn(r) ? '서안에 꺼내 둠' : '싸 둠'}</span>` : ''}<br><span style="font-size:13px">${RELIC[r].desc}</span></div>` : '').join('')));
 }

@@ -25,6 +25,12 @@ const ODD = [   // [id, 기이록 한 줄(가주의 글씨), 어려움]
   ['crawl',  '오래 비운 사이 서고 바닥에 무언가 기어간 자국. 나간 자국은 없었다.', '보통'],         // 11/4 19_imugi
   ['shed',   '구석의 허물. 당겨도 끝이 책장 밑에서 나오지 않는다.', '어려움'],                    // 11/4 19_imugi
   ['scale',  '바다 궤 바닥에 비늘 하나. 아궁이 재가 묻어 있었다.', '어려움'],                   // 11/4 흔적 조합(19_deep)
+  ['norain',   '한서진의 일지에 비가 온다고 적혀 있다. 그날은 비가 오지 않았다.', '어려움'],
+  ['pebble',   '닫아 둔 궤짝 안에 젖은 자갈. 서고에는 물이 없다.', '보통'],
+  ['struck',   '족보의 먹줄 아래 아주 작은 글씨. 딸이 그었다.', '어려움'],
+  ['vacant',   '아무도 앉지 않는 책상에 사본을 두었다. 아침마다 한 장씩 넘어가 있다.', '보통'],
+  ['copyline', '별채 사본의 족보 장에 원본에 없는 이름. 다음 날엔 긁어낸 자국뿐이었다.', '보통'],
+  ['lockdraw', '열린 적 없는 서랍 안에 내 글씨로 쓴 내 이름. 적은 기억이 없다.', '보통'],   // 이 여섯 줄은 12/26 19_scene2
 ];
 const ODD_N = ODD.length;
 const oddCount = () => Object.keys(LINE.odd || {}).filter(id => ODD.some(o => o[0] === id)).length;
@@ -90,7 +96,9 @@ function rosterGhostHtml(n){
     const n = (S.rArrived ? 1 : 0) + allKeys().filter(arrived).length + 1;
     ovBody.innerHTML = html.slice(0, i) + rosterGhostHtml(n) + html.slice(html.indexOf('<div class="close">'));
     ovBody.querySelector('.close').addEventListener('click', ev => { ev.stopPropagation(); closeOv(); });
+    if (S.rosterMv){ const e = document.getElementById('rosterGhost'), br = [...ovBody.querySelectorAll('br')].filter(b => b.parentNode === e.parentNode), at = br[S.rosterMv % br.length]; if (at && at !== e.previousElementSibling){ const own = e.previousElementSibling; at.before(own, e); } }   // 광기가 깊으면 자리를 옮김
     document.getElementById('rosterGhost').addEventListener('click', ev => { ev.stopPropagation();
+      if (myMad() >= K.rosterMoveAt){ S.rosterMv = (S.rosterMv || 0) + 1; save(); notice('roster13'); return showRoster(); }
       if (S.rosterDay !== dayKey() && (LINE.rosterGhost || 0) < ROSTER_MAX){ S.rosterDay = dayKey(); LINE.rosterGhost = (LINE.rosterGhost || 0) + 1; saveLine(); save(); }
       notice('roster13'); showRoster(); });
   }; }

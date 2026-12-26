@@ -67,13 +67,14 @@ function researcherTick(dt){
   else if (S.rRest){ S.rRest = false; S.rFear = (S.rFear||0) * 0.5; }
   if (!S.rArrived || isNight() || (S.errs && S.errs.sj)) return;   // 심부름·집에 간 동안은 읽지 않음
   if (Date.now() < (S.rSteam||0)) S.rFear = Math.max(0, (S.rFear||0) - dt*0.25);                  // 차를 마시는 동안 가라앉음
-  else if (itemAt('rdesk')) S.rFear = Math.min(1, (S.rFear||0) + dt*readFear(itemAt('rdesk'))*(Date.now() < (S.rCalm||0) ? 0.3 : 1));   // 읽을수록 무서워짐
+  else if (itemAt('rdesk')) S.rFear = Math.min(1, (S.rFear||0) + dt*readFear(itemAt('rdesk'))*(sjSoft() ? K.replySoftFear : 1)*(Date.now() < (S.rCalm||0) ? 0.3 : 1));   // 읽을수록 무서워짐
   const rf = S.rFear || 0, fac = fearFac(rf) * visitBoost() * (typeof madBoost === 'function' ? madBoost('sj') : 1) * (typeof techBusy === 'function' && techBusy('sj') ? 0 : 1) * (typeof sjCopying === 'function' && sjCopying() ? 0 : 1);                         // 떨면 손이 느려짐
   if (itemAt('rdesk')) S.rWork = (S.rWork||0) + dt;
   S.rAcc = (S.rAcc||0) + dt*fac;
   const rItem = itemAt('rdesk');
   if (!rItem){ S.rAcc = 0; return; }                    // 책상이 비어 있으면 일하지 않음
-  while (S.rAcc >= R_SEC / speedK(S.rPages||0)){ S.rAcc -= R_SEC / speedK(S.rPages||0); S.pages += 1; S.earned += 1; addBook(rItem, mult()); S.rPages = (S.rPages||0) + 1; }
+  const rSec = R_SEC * (sjSoft() ? K.replySoftSec : 1);
+  while (S.rAcc >= rSec / speedK(S.rPages||0)){ S.rAcc -= rSec / speedK(S.rPages||0); S.pages += 1; S.earned += 1; addBook(rItem, mult()); S.rPages = (S.rPages||0) + 1; }
 }
 // 자리를 비운 동안: 낮 시간만 세어(최대 8시간) 넘김
 const NIGHT_SEC = 60;   // 밤에 서안의 책이 혼자 한 장 넘어가는 간격
@@ -332,7 +333,7 @@ function updateThread(now){
   const thEl = document.getElementById('thread'); if (thEl) thEl.classList.toggle('stir', threadStir);
   const blown = S.blown || [];
   const newly = fresh.filter(k => !blown.includes(k) && !k.startsWith('buy:'));   // '살 수 있게 됨'은 실만 떨리고 불은 끄지 않음
-  if (bookOpen && S.owned.lamp && !S.lampOut && newly.length && typeof hasRelic === 'function' && (hasRelic('lamp_brass') || eraOn('nampo')) && S.brassDay !== dayKey()){   // 유품 놋등잔(19_ends)·남포등(19_era): 하루 한 번은 흔들리기만 하고 안 꺼짐
+  if (bookOpen && S.owned.lamp && !S.lampOut && newly.length && typeof hasRelic === 'function' && (relicOn('lamp_brass') || eraOn('nampo')) && S.brassDay !== dayKey()){   // 유품 놋등잔(19_ends)·남포등(19_era): 하루 한 번은 흔들리기만 하고 안 꺼짐
     S.brassDay = dayKey(); S.blown = blown.concat(newly); save(); relitAt = performance.now(); noise(0.4, 600, 0.06, 'lowpass');
   } else if (bookOpen && S.owned.lamp && !S.lampOut && newly.length){   // 책을 읽는 동안 생긴 일에만
     S.lampOut = true; S.blown = blown.concat(newly); save(); applyLight();

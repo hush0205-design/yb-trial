@@ -42,7 +42,7 @@ buy = function(o){
 const ledger = (t) => { S.ledger = (S.ledger || []).concat([t]).slice(-60); };
 
 // ── 녹봉: 날이 바뀔 때마다 밀린 녹봉이 쌓임. 가주가 궤짝에서 내줌(돈 관리하는 사람이 오면 저절로) ──
-const WAGE = k => Math.round((k === 'sj' || k === 'ojr' ? 50 : 30) * (typeof wageK === 'function' ? wageK() : 1));      // 반장 5전, 일반 3전(쌀 값으로) — 부엌이 있으면 덜 듦(19_house)
+const WAGE = k => S.st[k] && S.st[k].paper ? 0 : Math.round((k === 'sj' || k === 'ojr' ? 50 : 30) * (typeof wageK === 'function' ? wageK() : 1));      // 반장 5전, 일반 3전(쌀 값으로) — 부엌이 있으면 덜 듦(19_house)
 const payees = () => [...(S.rArrived ? ['sj'] : []), ...allKeys().filter(k => S.st[k] && S.st[k].arr && !S.st[k].gone)];
 const wName = k => k === 'sj' ? '한서진' : DEF(k).name;
 function payTick(){
@@ -53,14 +53,15 @@ function payTick(){
   while (S.payDay < today){
     S.payDay++; changed = true;
     S.owe = S.owe || {};
-    for (const k of payees()){ const o = S.owe[k] = S.owe[k] || { amt:0, days:0 }; o.amt += WAGE(k); o.days++; }
+    for (const k of payees()){ if (!WAGE(k)){ S.pages = Math.max(0, S.pages - COPY_PAGES); ledger(`${DEF(k).name}의 녹 — 사본 한 권 몫의 종이`); continue; }   // 녹을 사본으로 받는 이(19_folk)
+      const o = S.owe[k] = S.owe[k] || { amt:0, days:0 }; o.amt += WAGE(k); o.days++; }
   }
   if (S.steward) payAll(true);
   // 밀린 녹봉의 대가: 사흘 밀린 일반 연구원은 떠남(돌아와 보면 짐을 싸서 나가는 중 → 쪽지)
   for (const k of Object.keys(S.owe || {})){
     const o = S.owe[k]; if (!o.days) continue;
-    if (k !== 'sj' && isGen(k) && o.days >= 3 + ((GAHUN[S.gahun] || {}).oweHold || 0) && DEF(k).stay && S.st[k] && !S.st[k].stayNote){ S.st[k].stayNote = true; ledger(`${josa(DEF(k).name, '은', '는')} 녹봉이 밀렸는데도 서안을 떠나지 않았다`); changed = true; }
-    if (k !== 'sj' && isGen(k) && !DEF(k).stay && o.days >= 3 + ((GAHUN[S.gahun] || {}).oweHold || 0) && S.st[k] && !S.st[k].gone && !S.errs[k] && working(k) && !(typeof holdQuit === 'function' && holdQuit(k, 'wage'))){   // 기본 모드: 넷째는 대문 앞에서 기다림 / 비운 셈으로는 끝 바로 앞에서 멈춤(19_rebirth)
+    if (k !== 'sj' && isGen(k) && o.days >= 3 + ((GAHUN[S.gahun] || {}).oweHold || 0) * comboK('oweHold') && DEF(k).stay && S.st[k] && !S.st[k].stayNote){ S.st[k].stayNote = true; ledger(`${josa(DEF(k).name, '은', '는')} 녹봉이 밀렸는데도 서안을 떠나지 않았다`); changed = true; }
+    if (k !== 'sj' && isGen(k) && !DEF(k).stay && o.days >= 3 + ((GAHUN[S.gahun] || {}).oweHold || 0) * comboK('oweHold') && S.st[k] && !S.st[k].gone && !S.errs[k] && working(k) && !(typeof holdQuit === 'function' && holdQuit(k, 'wage'))){   // 기본 모드: 넷째는 대문 앞에서 기다림 / 비운 셈으로는 끝 바로 앞에서 멈춤(19_rebirth)
       S.st[k].wageQuit = true; S.st[k].homeN = 3; goHome(k); changed = true;
     }
     if (k === 'sj' && o.days >= 2 && !S.oweNoteSJ){ S.oweNoteSJ = true; pushNote('<h3>쪽지</h3>' + vlet(['가주께.', '녹봉이 이틀째 밀렸습니다.', '녹봉은 뒤에 주셔도 됩니다.', '다만 서안의 책은 치우지 말아 주십시오.'], '한서진 올림.', 'min(40vh,280px)')); changed = true; }   // 메인은 떠나지 않음(기획서 14-4 '메인 연구원이 떠나지 않는 까닭') — 대신 광기가 당겨짐(19_mad oweMad)

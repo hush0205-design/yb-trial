@@ -193,7 +193,7 @@ const OBJ = [
   { id:'shelf', x:-24, y:-17, rot:0, click:()=>showShelf() },
   { id:'window', x:7, y:-26, z:8, rot:0, m:()=>'__win', click:()=>openOv(`<h3>창</h3>${daylight() >= 0.8 ? '창호지가 환하다. 낮이다.' : daylight() > 0 ? '창호지가 누렇게 물들었다. 해가 걸려 있다.' : '창호지가 어둡다. 밤이다.<br><br>연구원은 밤에는 일하지 않는다.'}`) },
   { id:'scroll', x:-6, y:-24, rot:0, z:6, show:()=>S.gahun>=0, click:()=>showGahun() },
-  { id:'chest', glow2:()=> S.jokboDone && !S.mapFound, get x(){ return S.owned.desk ? -30 : 0; }, get y(){ return S.owned.desk ? 19 : 2; }, get rot(){ return S.owned.desk ? 0.35 : 0.05; }, m:()=> S.owned.desk ? 'chestClosed' : 'chest', click:()=> S.owned.desk ? showEmptyChest() : deskClick(), glow:()=>!S.opened && !S.owned.desk },
+  { id:'chest', glow2:()=> S.jokboDone && !S.mapFound, get x(){ return S.owned.desk ? -30 : 0; }, get y(){ return S.owned.desk ? 19 : 2; }, get rot(){ return S.owned.desk ? 0.35 : 0.05; }, m:()=> S.owned.desk ? (chestAjar() ? 'chestAjar' : 'chestClosed') : 'chest', click:()=> chestAjar() ? showPebble() : S.owned.desk ? showEmptyChest() : deskClick(), glow:()=>!S.opened && !S.owned.desk },
   { id:'lamp', get x(){ return S.owned.lamp && S.owned.desk ? -18 : -12; }, get y(){ return S.owned.lamp && S.owned.desk ? 0 : -3; }, click:()=>lampClick(), buy:{ cost:15, name:'등잔' } },
   { id:'brush', x:2.5, y:-20, buy:{ cost:50, name:'붓걸이' } },
   { id:'desk', get x(){ return S.owned.desk ? 0 : 0; }, get y(){ return S.owned.desk ? 3 : 15; }, m:()=> 'seoan', buy:{ cost:120, name:'서안' }, click:()=>deskClick() },
@@ -268,7 +268,7 @@ function frameBody(now){
         const face = st.f[0]*s + st.f[1]*c;                        // 바라보는 쪽이 화면(앞)으로 향한 정도
         const f = 1, bk = face < 0 || (st.pose === 'sit' && typeof lookBack === 'function' && lookBack(D, t));   // 겁이 들면 가끔 뒤를 돌아봄   // 옆모습 없음: 늘 앞이나 뒤를 보임(옆으로 걸을 때 얇아지던 것 없앰, 10/4 선생님)
         const img = st.pose === 'sit' ? (bk ? I.SIT_BK : (st.closed && I.SIT_CL) || I.SIT) : walking ? (Math.floor(e/280) % 2 ? (bk ? I.A_BK : I.A) : (bk ? I.B_BK : I.B)) : (bk ? I.A_BK : I.A);
-        const breath = walking ? 1 : 1 + 0.012*Math.sin(t*1.7 + D.id.length*1.3);   // 숨: 앉거나 서 있을 때 아주 조금 오르내림
+        const breath = walking || (D.id === 'sj' && S.jin) ? 1 : 1 + 0.012*Math.sin(t*1.7 + D.id.length*1.3);   // 숨: 앉거나 서 있을 때 아주 조금 오르내림
         const u = SC*0.85*0.27, dh = img.height*u*breath, dw = img.width*u*f;
         const lift = walking ? Math.abs(Math.sin(e/280*Math.PI))*SC*0.5 : st.pose === 'sit' ? 4*SC*0.85 : 0;   // 걸음의 들썩임 / 의자 높이
         const fr = D.fear(), tr = fr >= 0.45 && !walking ? (Math.random() - 0.5) * SC * 0.7 * fr : 0;   // 겁에 질려 떪

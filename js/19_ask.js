@@ -82,6 +82,12 @@ const ASK_SRC = [
     ['長男 ▒▒ 次男 ▒▒ 女 ▒▒', '맏아들 아무개, 둘째 아무개, 딸 아무개.'],
     ['證人 里正 ▒▒', '증인 이정 아무개.'] ],
     sea:[5, '그 櫃ᄂᆞᆫ 津 아래 믈에 너허 둔다.', '그 궤는 나루 아래 물에 넣어 둔다.'] },
+  { t:'되팔린 소학', p:60, L:[   // 맨 끝 = 우리가 판 사본(12/26 페이블 ③-7 ✳): 차례로 돌지 않고 K.askBackAt권 넘게 판 뒤 넷에 한 번
+    ['身體髮膚ᄂᆞᆫ 父母ᄭᅴ 받ᄌᆞ온 거시라', '몸과 머리털과 살갗은 부모께 받은 것이다.'],
+    ['敢히 헐워 샹ᄒᆡ오디 아니홈이 孝의 비르소미니라.', '감히 헐고 다치지 않는 것이 효의 시작이다.'],
+    ['이 줄은 어제 업더니이다.', '(여백에 덧쓴 글) 이 줄은 어제 없었습니다.'],
+    ['아ᄒᆡ가 이ᄅᆞᆯ 외오고 믈ᄀᆞ의 셔 잇ᄂᆞ이다.', '(여백에 덧쓴 글) 아이가 이것을 외우고 물가에 서 있습니다.'] ],
+    sea:[1, '受之海 不敢毁傷 다시 도로 드릴 거시니라.', '바다에서 받은 것이니, 상하지 않게 도로 드릴 것이다.'] },
 ];
 const askDoc = () => ASK_SRC[S.ask.i];
 const ALINES = {};
@@ -149,7 +155,8 @@ function showAskVisit(){
   openOv('<h3>대문 앞</h3>마을 사람이 접힌 종이 한 장을 내민다.<div style="text-align:center;margin-top:14px"><button class="btn rec" id="bAskTake" style="color:var(--ink);border-color:#00000066">받는다</button></div>');
   document.getElementById('bAskTake').addEventListener('click', ev => { ev.stopPropagation();
     const n = S.askN || 0;
-    S.ask = { i: n % ASK_SRC.length, odd: n >= K.askOddFrom && Math.random() < K.askOdd, d:0, stage: v.stage };
+    const back = (S.soldN || 0) >= K.askBackAt && n % 4 === 3;   // 우리가 판 사본이 되돌아옴
+    S.ask = { i: back ? ASK_SRC.length - 1 : n % (ASK_SRC.length - 1), odd: n >= K.askOddFrom && Math.random() < K.askOdd, d:0, stage: v.stage };
     S.askN = n + 1; ensureLoc(); S.loc.ask = 'side'; S.sideRead.ask = false; S.askVisit = null; save();
     ov.classList.add('hidden'); if (typeof tlog === 'function') tlog('의뢰 받음: ' + askDoc().t + (S.ask.odd ? ' (같은 종이)' : ''));
   });
@@ -162,7 +169,7 @@ const askDoing = k => { const it = k === 'sj' ? itemAt('rdesk') : S.st[k].item; 
 function showAsk(){
   const d = askDoc(), b = (id, label) => `<button class="btn rec" id="${id}" style="color:var(--ink);border-color:#00000066;margin:4px">${label}</button>`;
   S.ask.seen = true; save();
-  openOv(`<h3>${d.t}</h3>마을 사람이 읽어 달라고 맡기고 간 종이.${S.ask.odd ? '<br>이 집을 맡으라던 통지와 종이 결이 같다. 글씨도 낯익다.' : ''}${S.ask.done ? '<br><span style="font-size:13px;opacity:.7">다 풀었다. 가지러 오기를 기다린다.</span>' : ''}`
+  openOv(`<h3>${d.t}</h3>마을 사람이 읽어 달라고 맡기고 간 ${S.ask.i === ASK_SRC.length - 1 ? '책. 우리 별채에서 베껴 판 소학이다. 여백에 누가 글을 덧썼다.' : '종이.'}${S.ask.odd ? '<br>이 집을 맡으라던 통지와 종이 결이 같다. 글씨도 낯익다.' : ''}${S.ask.done ? '<br><span style="font-size:13px;opacity:.7">다 풀었다. 가지러 오기를 기다린다.</span>' : ''}`
     + `<div style="text-align:center;margin-top:14px">${b('bAskRead', (S.owned.desk ? '서안' : '궤짝 위') + '에 펼친다')}${!S.ask.done && askWho().length ? b('bAskGive', '맡긴다') : ''}</div>`);
   document.getElementById('bAskRead').addEventListener('click', ev => { ev.stopPropagation(); ov.classList.add('hidden');
     S.ask.prevD = itemAt('desk'); placeItem('ask', 'desk'); deskClick(); });

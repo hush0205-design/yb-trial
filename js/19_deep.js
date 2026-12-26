@@ -7,14 +7,18 @@
 // ⑤ 사흘 뒤 대문 앞 → 韓瑞津(상태 창·명부의 한자 한 글자), 겁 0, 손이 안 떨림. 설명 없음.
 // 엔딩 0차(조용한 판, 환생 명세 10-7'''): 첫 책을 끝까지 풀고 일지도 다 풀면 문 없는 문의 안이 어두워짐 → 들어가 13세가 멈춘 장을 이어 씀
 //    (쓰는 동안 집 밑으로 큰 그림자가 한 번 지나가고 물소리) → 끝 장면(풀림) → 족보 「마지막 장을 잇다」 → 다음 대. 가훈 「모르는 것은 덮어라」가 풀림.
-const DEST = { yeoul:{ n:'여울', k:1, miss:0 }, rock:{ n:'바위', k:2, miss:0.15 }, cave:{ n:'굴', k:4, miss:0.30 } };
+const DEST = { yeoul:{ n:'여울', k:1, miss:0 }, rock:{ n:'바위', k:2, miss:0.15 }, cave:{ n:'굴', k:4, miss:0.30 },
+  stair:{ n:'계단', k:5, miss:0.40, both:true }, door:{ n:'문', k:6, miss:0.50, both:true } };   // 굴보다 깊은 두 곳(19_layer, 12/26 ✳): 앞 끝을 본 대부터
 S.dig.went = S.dig.went || {};
 if (S.dig.n && !Object.keys(S.dig.went).length) S.dig.went.yeoul = S.dig.n;   // 예전 판: 여울은 다녀온 것으로
-const nextDest = pack => { const d = S.dig.dest; if (d === 'yeoul' || (d === 'rock' && S.dig.went.yeoul)) return d; if (d === 'cave' && S.dig.went.rock) return pack && pack.lamp === 'in' ? 'cave' : 'rock';   // 지도에서 짚은 곳(아래 destChoose) — 굴은 등롱이 없으면 바위까지
-  return !S.dig.went.yeoul ? 'yeoul' : !S.dig.went.rock ? 'rock' : (pack && pack.lamp === 'in') ? 'cave' : 'rock'; };
+const JOUR_AT = { cave:'jour', stair:'jour2', door:'jour3' };   // 그곳에서 나오는 일지 권
+const deepDest = () => ['cave', ...((S.depth || 0) >= 1 && S.dig.went.cave ? ['stair'] : []), ...((S.depth || 0) >= 2 && S.dig.went.stair ? ['door'] : [])];
+const nextDest = pack => { const d = S.dig.dest, w = S.dig.went; if (d === 'yeoul' || (d === 'rock' && w.yeoul)) return d;   // 지도에서 짚은 곳(아래 destChoose) — 굴부터는 등롱이 없으면 바위까지
+  if (!w.yeoul) return 'yeoul'; if (!w.rock || !pack || pack.lamp !== 'in') return 'rock';
+  const deep = deepDest(); return deep.includes(d) ? d : deep.find(x => !(S.deep || {})[JOUR_AT[x]]) || deep[deep.length - 1]; };
 // ── 목적지 고르기(인수인계 9절 ② 원안): 지도를 보퉁이에 넣을 때 지도가 펼쳐지고, 바다의 표시를 짚으면 그곳이 목적지(붉은 점) ──
-const DEST_PT = { yeoul:[835, 500, 60], rock:[958, 548, 52], cave:[965, 585, 28] };   // 지도 원본 좌표·짚는 반경(05_map 그림과 같은 자리)
-const destOpts = () => ['yeoul', ...(S.dig.went.yeoul && mapMarks() >= 2 ? ['rock'] : []), ...(S.dig.went.rock && mapMarks() >= 3 ? ['cave'] : [])];
+const DEST_PT = { yeoul:[835, 500, 60], rock:[958, 548, 52], cave:[965, 585, 28], stair:[1066, 696, 40], door:[1120, 776, 34] };   // 지도 원본 좌표·짚는 반경(05_map 그림과 같은 자리)
+const destOpts = () => ['yeoul', ...(S.dig.went.yeoul && mapMarks() >= 2 ? ['rock'] : []), ...(S.dig.went.rock && mapMarks() >= 3 ? deepDest() : [])];
 let destPick = false;
 function destChoose(){                                                                 // 19_gather packPut('map')가 먼저 물음 — true면 지도를 펼치고 기다림
   if (destPick || S.dig.destAt === S.dig.n || destOpts().length < 2) return false;
@@ -31,7 +35,7 @@ mapStage.addEventListener('pointerdown', e => {                                 
   e.stopPropagation(); S.dig.dest = hit; S.dig.destAt = S.dig.n; save();
   mapStage.querySelectorAll('.destDot').forEach(d => d.remove());
   const dot = document.createElement('div'); dot.className = 'destDot'; dot.style.left = (e.clientX - r.left) + 'px'; dot.style.top = (e.clientY - r.top) + 'px'; mapStage.appendChild(dot);
-  const h = document.getElementById('destHint'); if (h) h.textContent = DEST[hit].n + '로';
+  const h = document.getElementById('destHint'); if (h) h.textContent = roOf(DEST[hit].n);
   noise(0.1, 900, 0.05); if (typeof tlog === 'function') tlog('목적지: ' + hit);
   clearTimeout(destTimer);
   destTimer = setTimeout(() => { destPick = false; mapView.classList.remove('choose'); const h2 = document.getElementById('destHint'); if (h2) h2.remove(); dot.remove(); mapView.classList.add('hidden'); packPut('map'); }, 1600);
@@ -42,16 +46,17 @@ Object.assign(SEA_PRICE, { rub:200 });
 // ── 떠날 때: 목적지·시간·실종을 정함 ──
 function applyDest(dest, lead, hands){                                                            // 떠난 직후: 목적지에 따라 머무는 시간·실종 — startDig(바로 보냄)와 19_gather digDepart(대문 앞에 모였다가) 둘 다
   const cur = S.dig.cur, D = DEST[dest]; cur.dest = dest; cur.missing = []; S.dig.dest = null;
-  cur.tideW = dest === 'cave' ? (S.trace === 'hasty' ? K.hastyTideW : (K.tideLow - gameHour() % 12 + 12) % 12) : 0;                         // 물때(기획서 추천 5, ✳ 11/3 · 서둘러 깨우다 다음 대는 물이 빠지지 않아 늘 11): 굴은 물이 빠질 때(하루 두 번)까지 기다렸다 들어감
+  const per = D.both ? 24 : 12;   // 굴은 하루 두 번, 계단·문은 하루 한 번 가장 크게 빠질 때만
+  cur.tideW = D.k >= DEST.cave.k ? (S.trace === 'hasty' ? K.hastyTideW + per - 12 : (K.tideLow - gameHour() % per + per) % per) : 0;                         // 물때(기획서 추천 5, ✳ 11/3 · 서둘러 깨우다 다음 대는 물이 빠지지 않아 늘 11): 굴은 물이 빠질 때(하루 두 번)까지 기다렸다 들어감
   for (const k of [lead, ...hands]){ const er = S.errs[k]; if (!er) continue;
     const i = er.steps.findIndex(st => st.k === 'wait' && st.sc === 'away'); if (i < 0) continue;
-    er.steps[i].ms *= D.k * (1 + cur.tideW / 12 * K.tideWait) * (techOn('tide') ? K.techTideTime : 1);                                  // 연구 '물길 읽기': 물때를 알아 덜 머묾
-    if (k !== lead && k !== 'sj' && cur.brave[k] && Math.random() < D.miss){ cur.missing.push(k); er.steps = er.steps.slice(0, i + 1).concat([waitAt('away', DOOR_POS, [0, 1], 1, 'digMiss', k)]); } }
+    er.steps[i].ms *= D.k * (1 + cur.tideW / per * K.tideWait) * (techOn('tide') ? K.techTideTime : 1);                                  // 연구 '물길 읽기': 물때를 알아 덜 머묾
+    if (k !== lead && k !== 'sj' && k !== 'ojr' && cur.brave[k] && Math.random() < D.miss){ cur.missing.push(k); er.steps = er.steps.slice(0, i + 1).concat([waitAt('away', DOOR_POS, [0, 1], 1, 'digMiss', k)]); } }
   save();
 }
 { const sd0 = startDig; startDig = function(lead, hands){ const dest = nextDest(S.pack); sd0(lead, hands); applyDest(dest, lead, hands); }; }
 ERR_ACT.digLeave = k => { if (S.errs[k] && S.errs[k].lead){ const d = DEST[(S.dig.cur && S.dig.cur.dest) || 'yeoul'];
-  digNote([`${(d.n.charCodeAt(d.n.length - 1) - 0xAC00) % 28 === 8 ? d.n + '로' : josa(d.n, '으로', '로')} 갑니다.`, (S.dig.cur.tideW || 0) > 3 ? '물이 아직 차 있어 빠지기를 기다려 들어가' : '물이 빠지는 때를 보고 들어가', (S.dig.cur.tideW || 0) > 3 ? '늦게 돌아오겠습니다.' : '해 지기 전에 돌아오겠습니다.', `${josa(S.dig.cur.hands.map(digName).join('·'), '이', '가')} 함께 갑니다.`], k === 'sj' ? '한서진 올림.' : '오정림 올림.'); } };
+  digNote([`${roOf(d.n)} 갑니다.`, (S.dig.cur.tideW || 0) > 3 ? '물이 아직 차 있어 빠지기를 기다려 들어가' : '물이 빠지는 때를 보고 들어가', (S.dig.cur.tideW || 0) > 3 ? '늦게 돌아오겠습니다.' : '해 지기 전에 돌아오겠습니다.', `${josa(S.dig.cur.hands.map(digName).join('·'), '이', '가')} 함께 갑니다.`], k === 'sj' ? '한서진 올림.' : '오정림 올림.'); } };
 ERR_ACT.digMiss = k => { const s = S.st[k]; if (!s) return; s.gone = true; s.quit = Date.now(); s.missing = true; S.caveLostN = (S.caveLostN || 0) + 1;
   S.lost = (S.lost || []).concat([{ k, at: Date.now(), fate: Math.random() < 2/3 ? 'back' : 'gone' }]); save(); };
 
@@ -61,6 +66,10 @@ const DEEP_FINDS = {
   rub:    ['비석 탁본', '바위 위 비석의 글을 종이에 떠 온 것. 글자는 첫 책의 낯선 글자와 같다. 한 줄만 읽힌다 — 「읽는 이는 읽힌다」.'],
   jour:   ['반쯤 쓴 일지', '굴 안 마른 자리에 기름종이로 싸여 있었다. 우리 책과 같은 종이. 젖은 장과 같은 손이다.'],
   sun:    ['아직 따뜻한 돌', '바위 밑 웅덩이에 잠겨 있었다. 물은 찬데 이것만 따뜻하다. 건져 온 지 여러 날이 지나도 식지 않는다. 손바닥에 올리면 빛이 비치는 쪽과 반대로 그림자가 하나 더 진다.'],   // 둘째 해의 흔적(기획서 11-2, ✳ 11/4) — 이름은 아직 모름
+  jour2:  ['일지 둘째 권', '계단 셋째 단에 놓여 있었다. 물이 드나드는 자리인데 젖지 않았다. 첫 권에서 뜯겨 나간 뒤쪽이다.'],
+  step:   ['계단 한 조각', '닳은 돌. 발에 닳은 쪽이 안을 보고 있다. 내려간 발보다 올라온 발이 많았던 것 같다.'],
+  jour3:  ['일지 셋째 권', '문 앞에 놓여 있었다. 문 쪽을 보고 펴져 있었다고 한다. 둘째 권에서 뜯겨 나간 뒤쪽이다.'],
+  knob:   ['문고리 하나', '바다 밑 문에서 저절로 떨어졌다. 바깥쪽은 새것 같고 안쪽만 손에 닳아 있다.'],
   gwito:  ['귀토지설(龜兎之說) 다른 판', '토끼와 자라 이야기. 우리가 아는 것과 끝이 다르다고 한다. 물에 불어 지금은 펼 수 없다.'],
 };
 { const dr0 = digResult; digResult = function(){
@@ -68,13 +77,13 @@ const DEEP_FINDS = {
     S.dig.went[dest] = (S.dig.went[dest] || 0) + 1;
     if (dest === 'yeoul') return dr0();
     const pack = cur.pack || {}, lead = cur.lead, D = DEST[dest], first = S.dig.went[dest] === 1;
-    const lost = pack.map !== 'in' && Math.random() < (dest === 'cave' ? 0.7 : 0.5) * (typeof lostK === 'function' ? lostK() : 1);
-    const L = [], late = Object.keys(cur.brave).filter(k => cur.brave[k] && !cur.missing.includes(k)).map(digName);
+    const lost = pack.map !== 'in' && Math.random() < (dest === 'rock' ? 0.5 : 0.7) * (typeof lostK === 'function' ? lostK() : 1);
+    let got = []; const L = [], late = Object.keys(cur.brave).filter(k => cur.brave[k] && !cur.missing.includes(k)).map(digName);
     S.sea = S.sea || { kelp:0, shell:0 };
     if (lost) L.push(`${josa(D.n, '을', '를')} 찾지 못했습니다.`, '물길이 갈라지는 데서 한나절을 헤맸습니다.', '지도가 있어야겠습니다.');
     else {
       S.dig.n++; L.push(`${D.n}에 다녀왔습니다.`);
-      const got = first ? (dest === 'rock' ? ['seal13', ...(pack.paper === 'in' ? ['rub'] : [])] : [...(pack.paper === 'in' ? ['jour'] : []), 'gwito']) : [];
+      got = D.both ? layerFinds(dest, pack) : first ? (dest === 'rock' ? ['seal13', ...(pack.paper === 'in' ? ['rub'] : [])] : [...(pack.paper === 'in' ? ['jour'] : []), 'gwito']) : [];
       S.deep = S.deep || {}; got.forEach(id => { S.deep[id] = 1; if (id === 'rub') S.sea.rub = 1; });
       if (got.includes('jour')){ ensureLoc(); S.loc.jour = 'box'; }
       if (got.length) L.push(...got.map(id => josa(DEEP_FINDS[id][0].replace(/\(.*\)/, ''), '을', '를') + ' 가져왔습니다.').slice(0, 2), S.relicBox ? '바다 궤에 넣어 두었습니다.' : '궤짝 곁에 두었습니다.');
@@ -87,7 +96,7 @@ const DEEP_FINDS = {
     for (const k of cur.missing) L.push(`${josa(digName(k), '이', '가')} 보이지 않습니다.`, '물이 들어 더 찾지 못했습니다.');
     if (late.length) L.push(`${josa(late.join('·'), '은', '는')} 깊이 들어가`, '늦게 나왔습니다.');
     digNote(L, lead === 'sj' ? '한서진 올림.' : '오정림 올림.');
-    S.dig.log = (S.dig.log || []).concat([{ t: Date.now(), lead, hands: cur.hands, late, first: false, lost, pack, dest, missing: cur.missing.map(digName) }]).slice(-10);
+    S.dig.log = (S.dig.log || []).concat([{ t: Date.now(), lead, hands: cur.hands, late, first: false, lost, pack, dest, got: got.map(id => DEEP_FINDS[id][0]), missing: cur.missing.map(digName) }]).slice(-10);
     if (typeof tlog === 'function') tlog(`발굴 돌아옴(${D.n})` + (lost ? '(허탕)' : '') + (cur.missing.length ? ' 실종 ' + cur.missing.length : ''));
   }; }
 if (!S.dig.found && S.deep) S.dig.found = [];                     // 바위·굴 유물만 있어도 보퉁이·궤가 보이게
@@ -117,12 +126,13 @@ M.jourBookD = model(7, 9, 2, (x, y, z) => z === 1 ? inkDot(x, y, (x === 0 || x =
     if (d.seal13) R.push(`<div style="margin:10px 0"><b>${DEEP_FINDS.seal13[0]}</b><br><span style="font-size:13px">${DEEP_FINDS.seal13[1]}</span>${sell ? sp + '물가의 사람들이 도장을 보더니 고개를 젓는다. 그건 그 댁 것입니다.</span>' : ''}</div>`);
     if (S.sea && S.sea.rub) R.push(`<div style="margin:10px 0"><b>${DEEP_FINDS.rub[0]}</b><br><span style="font-size:13px">${DEEP_FINDS.rub[1]}</span>${sell ? '<br>' + rbtn('sell:rub', '판다 — ' + fmtM(SEA_PRICE.rub)) : ''}</div>`);
     if (d.jour){ const w = S.loc && S.loc.jour; let t = '';
-      if (S.sideRead.jour) t = sp + '다 풀었다. 마지막 장은 비어 있다.</span>';
+      if (S.sideRead.jour) t = sp + (jourMore() ? '다 풀었다. 뒤가 뜯겨 나갔다. 묶었던 실이 남아 있다.</span>' : '다 풀었다. 마지막 장은 비어 있다.</span>');
       t += w === 'desk' ? sp + '지금 서안 위에 있다.</span><br>' + `<button class="btn rec" data-rd="jourBack" style="color:var(--ink);border-color:#00000066;margin:4px 0 0;font-size:13px;padding:4px 10px">궤에 도로 넣는다</button>`
         : sell ? sp + '물가의 사람들이 일지 쪽은 보지도 않는다.</span>' : `<br><button class="btn rec" data-rd="jourUp" style="color:var(--ink);border-color:#00000066;margin:4px 0 0;font-size:13px;padding:4px 10px">서안에 올린다</button>`;
-      R.push(`<div style="margin:10px 0"><b>${DEEP_FINDS.jour[0]}</b><br><span style="font-size:13px">${DEEP_FINDS.jour[1]}</span>${t}</div>`); }
+      R.push(`<div style="margin:10px 0"><b>${jourName()}</b><br><span style="font-size:13px">${DEEP_FINDS['jour' + (jVol() > 1 ? jVol() : '')][1]}</span>${t}</div>`); }
     if (d.sun){ notice('warmstone'); if ((S.crawlN || 0) >= K.shedAfter && typeof kitchenDays === 'function' && kitchenDays() >= K.traceDays) notice('scale'); }   // 기이록(19_odd)
     if (d.sun) R.push(`<div style="margin:10px 0"><b>${DEEP_FINDS.sun[0]}</b><br><span style="font-size:13px">${DEEP_FINDS.sun[1]}${(S.crawlN || 0) >= K.shedAfter && typeof kitchenDays === 'function' && kitchenDays() >= K.traceDays ? '<br>돌 밑, 궤 바닥에 손톱만 한 비늘 하나가 떨어져 있다. 재가 묻어 있다.' : ''}</span>${sell ? sp + '물가의 사람들이 그것을 보자 손으로 눈을 가린다. 값은 부르지 않는다.</span>' : ''}</div>`);
+    for (const id of ['step', 'knob']) if (d[id]) R.push(`<div style="margin:10px 0"><b>${DEEP_FINDS[id][0]}</b><br><span style="font-size:13px">${DEEP_FINDS[id][1]}</span>${sell ? sp + '물가의 사람들이 뒤로 한 걸음 물러선다.</span>' : ''}</div>`);
     if (d.gwito) R.push(`<div style="margin:10px 0"><b>${DEEP_FINDS.gwito[0]}</b><br><span style="font-size:13px">${DEEP_FINDS.gwito[1]}</span>${sell ? sp + '물가의 사람들이 이것만은 오래 들여다본다. 값은 부르지 않는다.</span>' : ''}</div>`);
     return R; }; }
 { const rb = relicBind; relicBind = function(again){ rb(again);
@@ -145,22 +155,26 @@ const JOUR_SRC = [
   { o:'남은 張은 窟에 두고 간다.',                        m:'남은 장은 굴에 두고 간다.' },
   { o:'肝도 ᄒᆞᆷᄭᅴ.',                                    m:'간도 함께.' },
 ];
-const JLINES = JOUR_SRC.map((l, i) => [glyphs(l.m, 600 + i), l.o, l.m]);
-const BJ = { id:'jour', leaf:true, L:()=>JLINES, start:i => i*30, per:40, D:()=>S.jD||0 };
+const JVOLS = [JOUR_SRC, JOUR2_SRC, JOUR3_SRC].map((src, v) => src.map((l, i) => [glyphs(l.m, 600 + v * 20 + i), l.o, l.m]));
+const jVol = () => S.jV || 1;                                          // 지금 펴는 권(S.jD·sideRead.jour는 이 권 것) — 다 풀고 다음 권이 있으면 넘어감(아래 tick)
+const jourMore = () => jVol() <= (S.depth || 0);                         // 이 대엔 아직 뒤 권이 남아 있음
+const BJ = { id:'jour', leaf:true, L:()=>JVOLS[jVol() - 1], start:i => i*30, per:40, D:()=>S.jD||0 };
 LEAF.jour = BJ; BOOKCOL.jour = ['#4a4a3a', '#36362a'];
-const jourEnd = () => bDone(BJ, JLINES.length - 1);
+const jourEnd = () => bDone(BJ, JOUR_SRC.length - 1);
 function jourRead(v){
   if (S.sideRead.jour) return;
+  if ((LINE.jourV || 0) >= jVol()) v *= K.carryRead;                    // 앞 대가 다 푼 권은 빨리(첫 책과 같음)
   const half = jourEnd() / 2, was = S.jD || 0;
   S.jD = Math.min(jourEnd(), was + v);
-  if (was < half && S.jD >= half){ S.jHalfDay = dayKey(); if (typeof tlog === 'function') tlog('일지를 반쯤 풂'); }
+  if (was < half && S.jD >= half && S.jHalfDay == null){ S.jHalfDay = dayKey(); if (typeof tlog === 'function') tlog('일지를 반쯤 풂'); }
   if (S.rArrived && !isNight() && !S.errs.sj && !S.jin) S.rFear = Math.min(1, (S.rFear || 0) + 0.004);
   if (S.jD < jourEnd()) return;
-  S.sideRead.jour = true; S.D += Math.round(T.jEnd / 10); save();
+  S.sideRead.jour = true; S.D += Math.round(T.jEnd / 10); save(); LINE.jourV = Math.max(LINE.jourV || 0, jVol()); saveLine();
   if (typeof tlog === 'function') tlog('일지를 다 풂');
-  setTimeout(() => queueOv('<h3>반쯤 쓴 일지</h3>다 풀었다.<br>뒤로 남은 장은 모두 비어 있다. 맨 끝 장에만 손톱으로 누른 자국이 하나 있다.'), 1100);
+  const h = jourMore() ? `<h3>${jourName()}</h3>다 풀었다.<br>뒤가 뜯겨 나갔다. 묶었던 실이 그대로 남아 있다.${S.deep[JOUR_AT.stair] && jVol() < 2 || S.deep[JOUR_AT.door] ? '' : '<br>지도의 바다 쪽을 다시 펴 보아야 할 것 같다.'}` : '<h3>' + jourName() + '</h3>다 풀었다.<br>뒤로 남은 장은 모두 비어 있다. 맨 끝 장에만 손톱으로 누른 자국이 하나 있다.';   // 글은 지금 정해 둠(곧 다음 권으로 넘어갈 수 있음)
+  setTimeout(() => queueOv(h), 1100);
 }
-{ const lr = labRecs; labRecs = function(recs){ lr(recs); if (S.sideRead.jour) recs.push(['일지 — 굴에서 나온 것', () => '<h3>일지 — 굴에서 나온 것</h3><div style="font-size:12px;opacity:.6;margin-bottom:8px">젖은 장과 같은 손이다.</div>' + JOUR_SRC.map(l => `<div style="margin:6px 0">${esc(l.o)}<br><span style="font-size:13px;opacity:.75">${esc(l.m)}</span></div>`).join('')]); }; }
+{ const lr = labRecs; labRecs = function(recs){ lr(recs); const n = jVol() - (S.sideRead.jour ? 0 : 1); if (n) recs.push(['일지 — 굴에서 나온 것', () => '<h3>일지 — 굴에서 나온 것</h3><div style="font-size:12px;opacity:.6;margin-bottom:8px">젖은 장과 같은 손이다.</div>' + [JOUR_SRC, JOUR2_SRC, JOUR3_SRC].slice(0, n).flat().map(l => `<div style="margin:6px 0">${esc(l.o)}<br><span style="font-size:13px;opacity:.75">${esc(l.m)}</span></div>`).join('')]); }; }
 DRAWERS[0][1] = /장부|족보|노트|동의보감|젖은 장|굴에서/;
 
 // ── 한서진 밤의 굴 → 韓瑞津 ──
@@ -188,7 +202,8 @@ HOOK.dolls.gate.push(() => { const er = S.errs.sj; if (!er || !er.cave || errSce
   const d = digGateDoll('sj'); if (!d._cave){ d._cave = true; const c0 = d.click; d.click = () => (S.errs.sj && S.errs.sj.cave) ? openOv('<h3>한서진</h3>대문 앞에 서 있다. 옷은 말라 있다. 이쪽을 보고 웃는다.') : c0(); } return [d]; });
 
 // ── 엔딩 0차: 일지의 빈 마지막 장(10/28 선생님 — 문 대신) ──
-const endReady = () => (S.D || 0) >= T.jEnd && !!S.sideRead.jour;
+const jourAll = () => (S.D || 0) >= T.jEnd && !!S.sideRead.jour && !jourMore();   // 첫 책과 일지를 이 대의 깊이만큼 다 풂
+const endReady = () => jourAll() && myMad() >= K.depthMad[S.depth || 0];           // 두 번째부터는 넋이 그만큼 흩어져야 마지막 장이 읽힘(19_layer)
 // 가까워짐이 보이게: 일지를 풀수록 1·2 여백이 젖어 옴 → 3 덮어 둔 일지가 펼쳐져 있음 → 4 빈 마지막 장에 펼쳐져 서안 위로 오고, 붓걸이 밑에 먹이 떨어짐
 const nearStage = () => endReady() ? 4 : !(S.deep && S.deep.jour) ? 0 : (S.sideRead.jour || (S.jD || 0) >= jourEnd() * 0.85) ? 3 : (S.jD || 0) >= jourEnd() / 2 ? 2 : (S.jD || 0) > 0 ? 1 : 0;
 const jourEdge = (x, y) => x === 0 || x === 6 || y === 0 || y === 8;
@@ -204,7 +219,8 @@ HOOK.tick.push(() => { if (S.stage !== 'room' || S.ended || bookOpen || !endRead
   ensureLoc(); placeItem('jour', 'desk'); if (typeof tlog === 'function') tlog('일지가 서안 위에 펼쳐져 있음'); });
 M.inkDrop = model(3, 3, 1, (x, y) => (x === 1 || y === 1) && hash(x, y + 3) < 0.9 ? '#120d09' : null);
 OBJ.push({ id:'inkDrop', x:2.5, y:-17, rot:0, m:() => 'inkDrop', show:() => !!S.owned.brush && nearStage() >= 3, alpha:() => 0.85,
-  click:() => { if (nearStage() === 4) return openOv('<h3>먹</h3>붓걸이 밑 바닥에 먹이 떨어져 있다.<br>쓴 적 없는 붓 끝에 먹이 맺혀 있다. 아무도 먹을 갈지 않았다.');
+  click:() => { if (jourAll() && !endReady()) return openOv('<h3>먹</h3>붓걸이 밑 바닥에 먹이 떨어져 있다. 붓 끝이 젖어 있다.<br>손을 가까이 하면 마른다.');
+    if (nearStage() === 4) return openOv('<h3>먹</h3>붓걸이 밑 바닥에 먹이 떨어져 있다.<br>쓴 적 없는 붓 끝에 먹이 맺혀 있다. 아무도 먹을 갈지 않았다.');
     openOv('<h3>먹</h3>붓걸이 밑 바닥에 먹이 떨어져 있다. 붓 끝이 젖어 있다.<br>일지는 아직 다 풀지 못했다. 그래도 마지막 장은 비어 있다.'   // 성급한 각성(✳ 11/4): 다 풀기 전에 마지막 장을 씀
       + '<div style="text-align:center;margin-top:14px"><button class="btn rec" id="bHasty" style="color:var(--ink);border-color:#00000066">붓을 든다</button></div>');
     document.getElementById('bHasty').addEventListener('click', ev => { ev.stopPropagation(); closeOv(); endGame('hasty'); }); } });
@@ -220,13 +236,21 @@ END.hasty = { name:'서둘러 깨우다', kind:'이야기', n: () => 0, lim: () 
 // 흔적(서둘러 깨우다): 깨어 있는 바다 — 가주의 겁이 더 빨리 참(01_state gahunK) · 아침마다 대문 앞에 조개가 밀려와 있음(물가의 사람들에게 넘길 것)
 HOOK.tick.push(() => { if (S.trace !== 'hasty' || S.stage !== 'room' || S.ended || gameHour() < K.hastyShoreHour || S.shoreDay === dayKey()) return;
   S.shoreDay = dayKey(); S.sea = S.sea || { kelp:0, shell:0 }; S.sea.shell += K.hastyShell; ledger(`아침에 보니 대문 앞 모래까지 물이 들어와 있음. 문턱에 조개 ${K.hastyShell}`); save(); });
+// 다 풀었는데 넋이 아직 또렷하면(19_layer ③): 하루 한 번은 창, 그 뒤엔 그냥 펴짐 — 손으로 넘기면 광기가 쌓임(19_mad 시조의 흔적)
+HOOK.desk.push(() => { if (!jourAll() || endReady() || itemAt('desk') !== 'jour' || S.notYet === dayKey()) return false;
+  S.notYet = dayKey(); save();
+  openOv(`<h3>${jourName()}</h3>맨 끝 장까지 넘겼다. 무엇이 적혀 있는 것 같은데 눈이 자꾸 미끄러진다.<br>아직 읽히지 않는다.<br><br><span style="font-size:13px;opacity:.75">종이에 비친 가주의 얼굴이 너무 또렷하다.</span>`);
+  return true; });
+// 다음 권이 있으면 넘어감
+HOOK.tick.push(() => { if (bookOpen || !S.sideRead.jour || jVol() > 2 || !(S.deep || {})['jour' + (jVol() + 1)]) return;
+  S.jV = jVol() + 1; S.jD = 0; S.sideRead.jour = false; save(); if (typeof tlog === 'function') tlog('일지 ' + S.jV + '권'); });
 HOOK.desk.push(() => { if (!endReady() || itemAt('desk') !== 'jour') return false;   // 서안의 일지: 읽는 대신 빈 마지막 장
-  openOv('<h3>반쯤 쓴 일지</h3>펼쳐져 있다. 덮어 둔 적이 없는데.<br>장마다 젖어 있는데 마지막 장만 말라 있다. 비어 있다.'
+  openOv('<h3>' + jourName() + '</h3>펼쳐져 있다. 덮어 둔 적이 없는데.<br>장마다 젖어 있는데 마지막 장만 말라 있다. 비어 있다.'
     + '<div style="text-align:center;margin-top:14px"><button class="btn rec" id="bLastPg" style="color:var(--ink);border-color:#00000066">붓을 든다</button></div>');
   document.getElementById('bLastPg').addEventListener('click', ev => { ev.stopPropagation(); ov.classList.add('hidden'); writeLast(); });
   return true; });
 END.sea0 = { name:'마지막 장을 잇다', kind:'엔딩', n: () => 0, lim: () => 1, omen(){},
-  scene: () => ['마지막 장에 붓을 대자 먹이 번졌다. 집 밑으로 무엇이 한 번 지나갔다. 물소리가 났다.',
+  scene: () => S.depth ? LAYER_SCENE[S.depth] : ['마지막 장에 붓을 대자 먹이 번졌다. 집 밑으로 무엇이 한 번 지나갔다. 물소리가 났다.',
     '명부의 마지막 줄, 읽히지 않던 이름이 풀렸다 — 守津. 그리고 지워졌다.',
     '찻주전자가 말라 있었다. 처음으로.',
     '족보의 먹줄 세 줄이 옅어졌다. 그 밑에 이름이 있었다.',

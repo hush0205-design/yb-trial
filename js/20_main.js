@@ -85,13 +85,14 @@ function askDev(){
 }
 function showSettings(){
   const o = S.opt, dev = devOn();
-  openOv(`<h3>설정</h3>
+  openOv(`<h3>${myMad() >= K.setGlyphAt ? alienHtml(glyphs('설정', 1717)) : '설정'}</h3>
     <div class="opt rec"><span>글 방향</span><span class="ch"><span data-k="horiz" data-v="0" class="${!o.horiz?'on':''}">세로</span><span data-k="horiz" data-v="1" class="${o.horiz?'on':''}">가로</span></span></div>
     <div class="opt rec"><span>밤낮</span><span class="ch"><span data-k="gameTime" data-v="0" class="${!o.gameTime?'on':''}">실제 시각</span><span data-k="gameTime" data-v="1" class="${o.gameTime?'on':''}">게임 시간</span></span></div>
     <div style="font-size:12px;opacity:.6;margin:-4px 0 6px">게임 시간: 실제 5분이 게임 속 1시간. 두 시간에 하루가 지난다.</div>
     <div class="opt rec"><span>소리</span><span class="ch"><span data-k="mute" data-v="0" class="${!o.mute?'on':''}">켬</span><span data-k="mute" data-v="1" class="${o.mute?'on':''}">끔</span></span></div>
     <div class="opt rec"><span>시험 기록 (보내 주시는 용)</span><span class="ch"><span id="bLog">보기</span></span></div>
-    <div class="opt rec"><span>처음부터</span><span class="ch"><span id="bReset">기록을 지운다</span></span></div>`
+    ${navigator.vibrate && matchMedia('(pointer:coarse)').matches ? `<div class="opt rec"><span>떨림(문 두드릴 때)</span><span class="ch"><span data-k="noBuzz" data-v="0" class="${!o.noBuzz?'on':''}">켬</span><span data-k="noBuzz" data-v="1" class="${o.noBuzz?'on':''}">끔</span></span></div>` : ''}
+    <div class="opt rec"><span>${myMad() >= K.setAgainAt ? '처음부터 다시 읽다' : '처음부터'}</span><span class="ch"><span id="bReset">기록을 지운다</span></span></div>`
     + (dev ? `<div style="font-size:12px;opacity:.55;margin-top:14px">개발자 메뉴</div>
     <div class="opt rec"><span>누르고 있으면 빨리 넘기기</span><span class="ch"><span data-k="fast" data-v="0" class="${!o.fast?'on':''}">끔</span><span data-k="fast" data-v="1" class="${o.fast?'on':''}">켬</span></span></div>
     <div class="opt rec"><span>낮밤 고정</span><span class="ch">${[['', '끔'], ['13', '낮'], ['19.5', '해 질 녘'], ['23', '밤'], ['5.5', '새벽']].map(([v, l]) => `<span data-fh="${v}" class="${(o.forceHour == null ? '' : String(o.forceHour)) === v ? 'on' : ''}">${l}</span>`).join('')}</span></div>
@@ -178,9 +179,9 @@ document.getElementById('bWrite').onclick = () => {
   else { S.stage = 'gahun'; save(); scr('sGahun'); }
   if (LINE.gen <= 17 && !LINE.jokbo.length){ LINE.sur = S.sur; LINE.bon = S.bon; saveLine(); }
 };
-document.querySelectorAll('.scroll').forEach(el => el.onclick = () => { S.gahun = +el.dataset.g; sPlace();
+document.querySelectorAll('.scroll').forEach(el => el.onclick = () => { S.gahun = +el.dataset.g; sPlace(); pickRelics(() => {   // 유품 가운데 꺼내 둘 것(19_combo)
   if (LINE.gen > 17 && !S.mode){ S.stage = 'room'; S.scene = 'gate'; save(); scr(null); LINES = buildLines(); resize(); return; }   // 빗장을 먼저 고르러 대문 앞으로(19_rebirth)
-  enterRoom(); });
+  enterRoom(); }); });
 
 window.__yb = { openBook, closeBook, toggleLoupe, setMapMark: () => { S.mapLastMark = 0; }, hits: () => [...curObjs(), ...curDolls()].filter(o => o.hit).map(o => ({ id:o.id, x:o.hit.x/DPR, y:(o.hit.y0*0.4 + o.hit.y1*0.6)/DPR })) };
 resize();

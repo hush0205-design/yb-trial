@@ -94,8 +94,9 @@ function showDigPack(force){
 }
 
 // ── ② 반장의 의논 쪽지 ──
-const handsN = () => typeof nextDest === 'function' && nextDest(S.pack) === 'cave' ? K.caveHands : K.digHands;   // 데려갈 일반 연구원 수(굴은 셋 — 발굴 설계 ④)
-const NUMW = ['', '하나', '둘', '셋', '넷'];
+const handsN = () => typeof nextDest === 'function' && DEST[nextDest(S.pack)].k >= DEST.cave.k ? K.caveHands : K.digHands;   // 데려갈 일반 연구원 수(굴은 셋 — 발굴 설계 ④)
+const NUMW = ['', '하나', '둘', '셋', '넷', '다섯'];
+const digAlso = (pk, lead) => typeof DEST !== 'undefined' && DEST[nextDest(S.pack)].both && !pk.workers ? digLeader().filter(k => k !== lead) : [];   // 계단·문(19_layer): 글을 아는 다른 반장도 함께
 const digLeadDefault = () => (!!S.rArrived && !isNight() && !nightVisiting() && Date.now() - S.rArrived > T_PUSH) ? 'sj' : (working('ojr') ? 'ojr' : null);   // 쪽지를 쓸 반장(심부름 중이어도)
 const gname = k => k === 'sj' ? '서진' : k === 'ojr' ? '정림' : DEF(k).name.slice(1);
 function digClause(k){
@@ -120,7 +121,8 @@ function digTalkHtml(){
   const rec = H.filter(k => fearOf(k) < FEAR_AT[4]).sort((a, b) => fearOf(a) - fearOf(b)).slice(0, handsN()), picked = pk.workers ? handsN() : pk.hands.filter(k => H.includes(k)).length;
   if (workersOk()) cand.push(`<span class="dpk" data-k="__w" style="border-bottom:1px dotted #00000066;cursor:pointer">${pk.workers ? '●' : ''}아니면 행랑채 일꾼 ${NUMW[handsN()]}을 데려가겠습니다. 별채 사람들은 읽던 것을 그대로 읽고요. 다만 일꾼은 글을 모릅니다.</span>`);   // 11/7 선생님: 연구원 대신 일꾼을 보냄
   const lines = ['가주께.', '보퉁이를 꾸리시는 걸 보았습니다.', H.length ? '누구를 데려갈까요.' : '별채에 데려갈 사람이 없습니다.', ...cand,
-    !pk.workers && rec.length === handsN() && picked < handsN() ? (handsN() === 2 ? `제 생각엔 ${gname(rec[0])}${/[가-힣]/.test(gname(rec[0]).slice(-1)) && (gname(rec[0]).charCodeAt(gname(rec[0]).length - 1) - 0xAC00) % 28 ? '과' : '와'} ${gname(rec[1])}입니다.` : `제 생각엔 ${rec.map(gname).join(', ')}입니다. 굴은 깊어 손이 하나 더 있어야 합니다.`) : '',
+    !pk.workers && rec.length === handsN() && picked < handsN() ? (handsN() === 2 ? `제 생각엔 ${gname(rec[0])}${/[가-힣]/.test(gname(rec[0]).slice(-1)) && (gname(rec[0]).charCodeAt(gname(rec[0]).length - 1) - 0xAC00) % 28 ? '과' : '와'} ${gname(rec[1])}입니다.` : `제 생각엔 ${rec.map(gname).join(', ')}입니다. ${DEST[nextDest(S.pack)].n}은 깊어 손이 하나 더 있어야 합니다.`) : '',
+    digAlso(pk, lead).length ? `이번엔 ${gname(digAlso(pk, lead)[0])} 씨도 함께 가야 합니다. 글을 아는 이가 둘은 있어야 합니다.` : '',
     H.length ? `이름을 짚어 주십시오. ${NUMW[handsN()]}이면 됩니다.` : '', picked >= handsN() ? (pk.ok ? '그럼 대문 앞에 모이겠습니다.' : '이대로면 짚은 대로 꾸리겠습니다.') : ''].filter(Boolean);
   return '<h3>쪽지</h3>' + vlet(lines, (lead === 'ojr' ? '오정림' : '한서진') + ' 올림.', 'min(56vh,400px)')
     + (picked >= handsN() && !pk.ok ? '<div style="text-align:center;margin-top:12px"><button class="btn rec" id="bPickOk" style="color:var(--ink);border-color:#00000066">그렇게 하라</button></div>' : '');   // 폰에서 읽다가 잘못 짚어 저절로 떠나던 것(11/7 시험자 제보) — 누르기 전엔 모이지 않음
@@ -145,7 +147,7 @@ ovBody.addEventListener('click', e => {                               // 쪽지 
 function leadBtn(k){
   if (!canPack() || !packAll() || !S.dig.pick || S.dig.pick.lead === k || !digLeader().includes(k)) return;
   const c = ovBody.querySelector('.close'); if (!c) return;
-  c.insertAdjacentHTML('beforebegin', `<div style="text-align:center;margin-top:12px"><button class="btn rec" id="bLead" style="color:var(--ink);border-color:#00000066">여울에는 네가 가라</button></div>`);
+  c.insertAdjacentHTML('beforebegin', `<div style="text-align:center;margin-top:12px"><button class="btn rec" id="bLead" style="color:var(--ink);border-color:#00000066">${DEST[nextDest(S.pack)].n}에는 네가 가라</button></div>`);
   document.getElementById('bLead').addEventListener('click', ev => { ev.stopPropagation(); S.dig.pick.lead = k; save(); ov.classList.add('hidden'); sPlace(); });
 }
 { const ss = showStaff; showStaff = function(k){ const er = k && S.errs[k]; if (er && er.gather) return openOv(`<h3>${digName(k)}</h3>대문 앞에 모여 있다. 떠나기를 기다린다.`); ss(k); if (k === 'ojr') leadBtn('ojr'); }; }
@@ -158,7 +160,7 @@ function gatherTick(){
   const pk = S.dig.pick, lead = pk.lead && digLeader().includes(pk.lead) ? pk.lead : null, hands = pk.workers ? [] : pk.hands.filter(k => digHands().includes(k));
   if (!lead || (!pk.workers && hands.length < handsN()) || !pk.ok) return;
   if (!pk.at){ pk.at = Date.now(); save(); return; } if (Date.now() - pk.at < 2500) return;   // 쪽지를 닫고 잠깐 뒤
-  startGather(lead, hands, pk.workers ? handsN() : 0);
+  startGather(lead, hands.concat(digAlso(pk, lead)), pk.workers ? handsN() : 0);
 }
 const workersOk = () => built('haeng') && !!S.worker;   // 행랑채에 일꾼이 있으면 조사단 손으로 쓸 수 있음
 function startGather(lead, hands, workers){
@@ -168,7 +170,7 @@ function startGather(lead, hands, workers){
     const out = labk ? [side, [side[0], LC], [LAB_DOOR[0], LC], LAB_DOOR] : [side, [side[0], SGC], [DOOR_POS[0], SGC], DOOR_POS];
     const steps = [{ k:'up', sc }, ...walkPts(sc, out, k === lead ? 'bundle' : null)];
     if (labk) steps.push(...walkPts('seogo', [SG_DOOR, SG_IN, SG_HUB, [SG_HUB[0], SGC], [DOOR_POS[0], SGC], DOOR_POS]));
-    steps.push(waitAt('gate', [-10 + i*10, -12], [0, 1], 1e12, null, null, k === lead ? 'bundle' : null));
+    steps.push(waitAt('gate', [-10 + i * (team.length > 4 ? 7 : 10), -12], [0, 1], 1e12, null, null, k === lead ? 'bundle' : null));
     S.errs[k] = { t0: now, dig: true, gather: true, home: true, lead: k === lead, steps };
   });
   S.dig.gather = { lead, hands, t0: now, workers: workers || 0 }; S.dig.pick = null; save();
@@ -193,7 +195,7 @@ function digDepart(){
 { const gate = GATE_OBJ.find(o => o.id === 'gate'), c0 = gate.click; gate.click = () => {
     if (!S.dig.gather) return c0();
     const g = S.dig.gather, night = isNight();
-    openOv(`<h3>대문</h3>${g.workers ? `대문 앞에 일꾼 ${NUMW[g.workers]}이 서 있다.` : '대문 앞에 셋이 서 있다.'} 보퉁이를 멘 ${digName(g.lead)}이 이쪽을 본다.<br>${night ? (g.dawn ? '밤이다. 해 뜨면 열어 주기로 했다.' : '밤이다. 밤에는 바닷가에 가지 않는다.') : '바람이 바다 쪽에서 분다.'}`
+    openOv(`<h3>대문</h3>${g.workers ? `대문 앞에 일꾼 ${NUMW[g.workers]}이 서 있다.` : `대문 앞에 ${NUMW[1 + g.hands.length]}이 서 있다.`} 보퉁이를 멘 ${digName(g.lead)}이 이쪽을 본다.<br>${night ? (g.dawn ? '밤이다. 해 뜨면 열어 주기로 했다.' : '밤이다. 밤에는 바닷가에 가지 않는다.') : '바람이 바다 쪽에서 분다.'}`
       + `<div style="text-align:center;margin-top:14px"><button class="btn rec" id="bOpenGate" style="color:var(--ink);border-color:#00000066">${night ? (g.dawn ? '들어간다' : '해 뜨면 열어 주겠다') : '대문을 열어 준다'}</button></div>`);
     document.getElementById('bOpenGate').addEventListener('click', ev => { ev.stopPropagation(); ov.classList.add('hidden');
       if (!night) digDepart(); else if (!g.dawn){ g.dawn = true; save(); } });

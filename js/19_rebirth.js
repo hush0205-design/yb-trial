@@ -6,6 +6,7 @@
 // endGame: 가문(LINE)에 족보 줄·가환록·유품·흔적·열린 것을 적고 → 판(S)을 새로 → 끝 장면(기록 → 족보에 붓이 저절로 씀) → 새 대(이름만 묻고 가훈 → 서고).
 const DAY_MS = () => S.opt.gameTime ? 2*3600e3 : 24*3600e3;
 const hasRelic = id => LINE.relics.includes(id);
+const relicOn = id => hasRelic(id) && (!S.relicOut || S.relicOut.includes(id));   // 이 대에 꺼내 둔 유품만 힘이 있음(19_combo). 가졌는지는 hasRelic
 
 // ── 빨리 다시 열림: 앞 대에서 닿았던 문턱은 절반, 두 번이면 1/4 (바닥 1/5) ──
 const thr = (id, base) => Math.round(base * Math.max(0.2, Math.pow(0.5, LINE.reached[id] || 0)));
@@ -28,7 +29,7 @@ const RELIC = {
 const END = {
   nobody: { name:'아무도 오지 않다', kind:'일반',
     n: () => genKeys().filter(k => S.st[k] && S.st[k].quit && !S.st[k].sosil && !S.st[k].missing).length,   // 소실·실종은 다른 끝 쪽 셈(점검 11/4)            // 내보냄 + 녹봉 떠남 + 겁에 질려 그만둠(10/7 선생님)
-    lim: () => LINE.limits.leave + (hasRelic('ledger') ? 2 : 0) + (hasRelic('roster') ? 1 : 0) + (GAHUN[S.gahun] && GAHUN[S.gahun].leave || 0),
+    lim: () => LINE.limits.leave + (relicOn('ledger') ? 2 : 0) + (relicOn('roster') ? 1 : 0) + (GAHUN[S.gahun] && GAHUN[S.gahun].leave || 0),
     omen(){ S.lateApp = true;
       pushNote('<h3>쪽지</h3>' + vlet(['가주께.', '장터에 이 댁 이야기가 돈다 합니다.', '들어오는 사람마다 얼마 못 가 나간다고.', '방을 보고도 발길을 돌리는 이가 있답니다.'], '한서진 올림.', 'min(44vh,320px)')); },
     scene: () => ['방(榜)이 비에 젖어 대문에서 떨어졌다. 다시 붙여도 아무도 오지 않았다.',
@@ -41,7 +42,7 @@ const END = {
     relics: ['ledger'], gahun: 2 },
   rice: { name:'쌀독이 비다', kind:'일반',
     n: () => S.riceN || 0,                                                     // 궤짝이 바닥이고 별채에 일하는 사람이 없는 날(달력) — 닷새(10/7 선생님). 날수 셈은 19_safe riceTick
-    lim: () => LINE.limits.rice,
+    lim: () => LINE.limits.rice + (techOn('ledger') ? K.limLedger : 0),
     omen(){ pushNote('<h3>쪽지</h3>' + vlet(['가주께.', '쌀독 바닥이 보입니다.', '오늘 아침은 제 집에서 쌀을 덜어 왔습니다.', '세책점 거간이 외상을 놓겠다 하는데,', '그 사람 웃는 얼굴이 마음에 걸립니다.'], '한서진 올림.', 'min(48vh,340px)')); },
     scene: () => ['아침마다 쌀독 바닥을 긁는 소리가 났다.',
       '세책점 거간이 외상 장부를 내밀었다. 쌀 두 섬에 책장의 책 세 권.',
@@ -102,11 +103,11 @@ function omenSign(id){
 
 // ── 새 대의 첫걸음: 유품을 풀고 흔적을 남김(서고에 처음 들어올 때 한 번) ──
 function genInit(){
-  if (S.genInit) return; S.genInit = true; S.gen = LINE.gen; S.genDay = dayKey();
+  if (S.genInit) return; S.genInit = true; S.gen = LINE.gen; S.genDay = dayKey(); S.depth = Math.min(2, LINE.ending.sea || 0);
   if (LINE.gen > 17 && LINE.trace) S.trace = LINE.trace.from;
-  if (hasRelic('ledger')) S.steward = true;
+  if (relicOn('ledger')) S.steward = true;
   for (const b of LINE.books || []) gainBook(b, 'own');              // 앞 대들이 모아 둔 책은 처음부터 책장에(19_books)
-  if (hasRelic('copies') && LINE.gen > 17){ S.money = (S.money == null ? 500 : S.money) + 100; ledger('앞 대의 사본 묶음을 세책점에 넘김 + 1냥'); }
+  if (relicOn('copies') && LINE.gen > 17){ S.money = (S.money == null ? 500 : S.money) + 100; ledger('앞 대의 사본 묶음을 세책점에 넘김 + 1냥'); }
   if (typeof tlog === 'function') tlog(LINE.gen + '세 시작' + (S.trace ? ' (앞 대: ' + END[S.trace].name + ')' : ''));
   save();
 }
@@ -115,7 +116,7 @@ function traceTick(){
     S.traceDone = true; S.genNext = Math.max(S.genNext || 0, S.bangAt + 120000 + DAY_MS()); S.gnSeen = S.genNext; save(); }
   if (S.trace === 'rice' && S.rArrived && !S.traceDone){           // 밀린 것을 안고 시작: 한서진의 녹봉이 이틀 밀린 채
     S.traceDone = true; S.owe = S.owe || {}; S.owe.sj = { amt: WAGE('sj') * 2, days: 2 }; if (S.payDay == null) S.payDay = dayKey(); save(); }
-  const late = GAHUN[S.gahun] && GAHUN[S.gahun].appLate;
+  const late = GAHUN[S.gahun] && GAHUN[S.gahun].appLate * comboK('appLate');
   if ((S.lateApp || late) && S.genNext && S.genNext !== S.gnSeen){   // 징조 뒤로는 지원자가 하루씩 늦게 / 가훈 「사람을 아끼지 마라」는 기다림이 두 배
     if (S.genNext > Date.now() - 1000){ if (late) S.genNext = Date.now() + (S.genNext - Date.now()) * late; if (S.lateApp) S.genNext += DAY_MS(); }
     S.gnSeen = S.genNext; save(); }
@@ -145,10 +146,10 @@ function endGame(id){
   const E = END[id]; if (S.ended) return;
   S.ended = id; if (typeof tlog === 'function') tlog('환생: ' + E.name); save();
   const was = { gen: LINE.gen, sur: S.sur || LINE.sur, bon: S.bon || LINE.bon, name: S.name, gahun: S.gahun };
-  const firstCodex = !Object.keys(LINE.codex).length;
+  const firstCodex = !Object.keys(LINE.codex).length, combo = comboLived();   // 유품 짝(19_combo): 이번에 새로 남기는 유품이 끼기 전에
   LINE.jokbo.push({ gen: LINE.gen, name: S.name, end: E.name, endId: id, days: Math.max(1, dayKey() - (S.genDay == null ? dayKey() : S.genDay) + 1), gahun: S.gahun, mode: S.mode || 'basic' });
   { const f = typeof featsAt === 'function' ? featsAt(id) : null; if (f) LINE.jokbo[LINE.jokbo.length - 1].feat = f; }   // 별호(19_feats): 족보 줄 곁에 이어 씀
-  const c = LINE.codex[id] || { n:0, first: Date.now() }; c.n++; c.line = E.codex; LINE.codex[id] = c;
+  const c = LINE.codex[id] || { n:0, first: Date.now() }; c.n++; c.line = E.codex; if (S.mode === 'hard') c.open = true; LINE.codex[id] = c;
   if (S.gahun >= 0) LINE.gahun.used[S.gahun] = (LINE.gahun.used[S.gahun] || 0) + 1;
   const newGahun = E.gahun != null && !gahunOpen().includes(E.gahun) ? E.gahun : null; if (newGahun != null) LINE.gahun.unlocked.push(newGahun);
   const pool = E.relics.filter(r => !hasRelic(r)), relic = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
@@ -162,7 +163,7 @@ function endGame(id){
   // 판은 새로 — 낱말 장부·여백 글씨·시험 기록·설정만 들고 감
   localStorage.setItem(SAVE, JSON.stringify({ stage:'jokbo', opt: S.opt, gl: S.gl, margins: S.margins, tlog: S.tlog }));
   resetting = true;
-  endScene(E, was, { relic, gotKey, firstCodex, newGahun });
+  endScene(E, was, { relic, gotKey, firstCodex, newGahun, combo });
 }
 function endScene(E, was, got){
   if (typeof bookOpen !== 'undefined' && bookOpen) try { closeBook(); } catch(_){}
@@ -189,6 +190,7 @@ function endScene(E, was, got){
       <div class="after">
         <p class="el">${got.firstCodex ? '가환록(家患錄)을 새로 매어 서안 곁 문서함에 둔다. 첫 줄이 적혔다.' : '가환록에 한 줄이 더 적혔다.'}</p>
         ${got.newGahun != null ? `<p class="el">가훈 하나가 풀렸다 — 「${GAHUN[got.newGahun].t}」</p>` : ''}
+        ${got.combo.map(t => `<p class="el">가훈첩 귀퉁이에 — ${esc(t)}</p>`).join('')}
         ${typeof featGot !== 'undefined' && featGot.length ? `<p class="el">별호의 몫 — ${featGot.join(' · ')}</p>` : ''}
         <p class="el">다음 대에 남길 것: ${got.relic ? esc(RELIC[got.relic].name) : '없음'}${got.gotKey ? ' · 그리고 대문 열쇠 하나' : ''}</p>
         <div class="el" style="margin-top:14px;font-size:13px"><span style="opacity:.75">족보 여백에 한 줄 —</span> <span style="font-size:11px;opacity:.5">(다음 대가 읽는다. 비워 두어도 된다)</span><br><input id="iLast" maxlength="14" autocomplete="off" placeholder="　" style="font:inherit;font-size:15px;background:transparent;border:none;border-bottom:1px solid #00000055;color:var(--ink);padding:2px 4px;width:15em;outline:none;margin-top:4px"></div>

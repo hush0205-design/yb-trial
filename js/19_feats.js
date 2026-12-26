@@ -21,10 +21,11 @@ const FEATS = [   // [id, 별호, 조건(끝 id)]
   ['sober',   '차를 마시지 않은 이',    () => livedDays() >= K.featDays && !S.brewN],
   ['flame',   '불을 지킨 이',           () => livedDays() >= K.featDays && !!S.owned.lamp && !S.darkEver],
   ['poor',    '사본을 팔지 않은 이',    () => livedDays() >= K.featDays && !S.soldN],
-  ['nodebt',  '손 벌리지 않은 이',      () => livedDays() >= K.featDays && !S.loanSent],
+  ['nodebt',  '손 벌리지 않은 이',      () => livedDays() >= K.featDays && !S.loanSent && !S.seaDebtEver],
+  ['open',    '문을 열어 둔 이',        () => livedDays() >= K.featDays && S.mode === 'hard'],   // 빗장을 빼 둔 대(기획서 12절, ✳ 12/26)
 ];
 // 별호의 몫(환생 명세 7절 표): 처음 얻을 때 한 번 — 가훈이 풀리거나 유품이 다음 대에 남음. '눈 밝은 이'는 여백 글씨 + 가훈 「본 것은 적어 두라」(11/1 ✳), '사본을 팔지 않은 이'는 세책 기한이 닷새로(19_books borrowDays)
-const FEAT_GIFT = { eyes:{ margin:true, gahun:6 }, solo:{ gahun:4 }, nodebt:{ gahun:5 }, flame:{ relic:'lamp_brass' }, sober:{ relic:'pot_dry' }, kind:{ relic:'roster' }, poor:{ late:true } };
+const FEAT_GIFT = { eyes:{ margin:true, gahun:6 }, solo:{ gahun:4 }, nodebt:{ gahun:5 }, open:{ gahun:1 }, flame:{ relic:'lamp_brass' }, sober:{ relic:'pot_dry' }, kind:{ relic:'roster' }, poor:{ late:true } };
 RELIC.roster = { name:'명부', desc:'앞 대가 아무도 내보내지 않은 별채 명부. 이 명부를 펴 두면 사람을 하나 더 잃어도 서고가 버틴다.' };
 let featGot = [];   // 이번 끝에 받은 몫(19_rebirth 끝 장면에 한 줄)
 function featsAt(endId){   // 이번 대에 얻은 것을 모두 적고, 족보에 쓸 별호 하나(처음 얻은 것 먼저, 없으면 얻은 것 중 첫째)를 돌려줌

@@ -75,11 +75,13 @@ function readLetter(){
   openOv(letterHtml() + (S.replied ? '' : '<div style="text-align:center;margin-top:14px"><button class="btn rec" id="bReply" style="color:var(--ink);border-color:#00000066">답장을 쓴다</button></div>'));
   const b = document.getElementById('bReply'); if (b) b.addEventListener('click', ev => { ev.stopPropagation(); showReply(); });
 }
-const replyHtml = () => `<h3>답장</h3><div class="vletter rec" style="height:min(46vh,320px)">한서진 님께.<br><br>오시오.<br>서고 한구석에 자리를 마련해 두겠소.<br>밤에는 일하지 않아도 좋소.<div class="sign">${esc(S.sur + S.name)}</div></div>`;
+const SJ_LAST = { a:'밤에는 일하지 않아도 좋소.', b:'서두르지 말고 읽으시오.' };   // 끝 줄 고르기(19_folk sjSoft)
+const replyHtml = pick => `<h3>답장</h3><div class="vletter rec" style="height:min(46vh,320px)">한서진 님께.<br><br>오시오.<br>서고 한구석에 자리를 마련해 두겠소.${pick === '' ? '' : '<br>' + SJ_LAST[pick || (S.replyPick || {}).sj || 'a']}<div class="sign">${esc(S.sur + S.name)}</div></div>`;
 function showReply(){
-  openOv(replyHtml() + '<div style="text-align:center;margin-top:14px"><button class="btn rec" id="bSend" style="color:var(--ink);border-color:#00000066">보낸다</button></div>');
-  document.getElementById('bSend').addEventListener('click', ev => {
-    ev.stopPropagation(); S.replied = true; S.chair = true; S.rDue = Date.now() + 6000; save(); ov.classList.add('hidden'); sPlace();
+  const b = (id, t) => `<button class="btn rec" id="${id}" style="color:var(--ink);border-color:#00000066;margin:4px">${t}</button>`;
+  openOv(replyHtml('') + '<div style="font-size:12px;opacity:.6;text-align:center;margin-top:10px">마지막 줄을</div><div style="text-align:center">' + b('bSend', SJ_LAST.a) + b('bSendB', SJ_LAST.b) + '</div>');
+  for (const [id, pick] of [['bSend', 'a'], ['bSendB', 'b']]) document.getElementById(id).addEventListener('click', ev => {
+    ev.stopPropagation(); S.replyPick = Object.assign(S.replyPick || {}, { sj: pick }); S.replied = true; S.chair = true; S.rDue = Date.now() + 6000; save(); ov.classList.add('hidden'); sPlace();
   });
 }
 

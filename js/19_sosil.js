@@ -6,7 +6,7 @@
 const sosilKeys = () => allKeys().filter(k => { const s = S.st[k]; return s && (s.sosil || (s.missing && s.gone && !(S.lost || []).some(x => x.k === k))); });
 const charmOn = d => S.charmTo != null && S.charmTo >= d;
 // 결계(✳ 11/3 밤, 기획서 처용 안): 부적을 몇 번 쓴 뒤 대문에 얼굴을 그림 → 부적 없이도 막음. 대신 며칠마다 안의 사람 하나가 그 얼굴을 등지고 떠남. 빗장을 만지는 사람이 안에 있으면 듣지 않음.
-const guarded = d => charmOn(d) || (S.kyeol && !genKeys().some(k => S.st[k].bolt && !S.st[k].quit));
+const guarded = d => !(S.seaDebt && d % 2) && (charmOn(d) || (S.kyeol && !genKeys().some(k => S.st[k].bolt && !S.st[k].quit)));
 function lureOne(night){
   S.lureNight = night;
   const k = genKeys().find(j => { const s = S.st[j]; return s.replied && !s.quit && !s.gone && !s.sea; }); if (!k) return;

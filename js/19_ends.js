@@ -44,7 +44,7 @@ RELIC.eye = { name:'떼어낸 눈', desc:'의원이 남기고 간 작은 단지.
 
 // 차를 끊다(일반 엔딩, 기획서 9-1): 찻주전자가 생긴 뒤, 차 기운 없이 겁에 질려 집에 간 사람이 셋(한도는 LINE.limits.tea)
 END.teaCut = { name:'차를 끊다', kind:'일반',
-  n: () => S.teaCut || 0, lim: () => LINE.limits.tea, omen(){},
+  n: () => S.teaCut || 0, lim: () => LINE.limits.tea + (techOn('tea') ? K.limTea : 0) + (built('mill') ? K.limTea : 0), omen(){},
   scene: () => ['별채 사람들이 하나씩 떨며 집으로 돌아갔다.',
     '다탁의 찻주전자는 식은 채 그대로였다.',
     '돌아오지 않는 자리가 하나씩 늘었다.',
@@ -59,14 +59,14 @@ function teaCutTick(){
     er.teaChk = true; const s = k === 'sj' ? null : S.st[k]; if (s && s.wageQuit) continue;
     const calm = k === 'sj' ? S.rCalm || 0 : (s && s.calm) || 0; if (calm >= er.t0) continue;   // 차 기운이 있었으면 셈에 안 듦
     S.teaCut = (S.teaCut || 0) + 1; save();
-    if (S.teaCut === LINE.limits.tea - 1 && S.rArrived) pushNote('<h3>쪽지</h3>' + vlet(['가주께.', '오늘도 떨던 이가', '차 한 잔 못 얻어 마시고 집에 갔습니다.', '다탁의 주전자가 식어 있습니다.'], '한서진 올림.', 'min(40vh,280px)'));   // 징조(한도 바로 앞)
+    if (S.teaCut === END.teaCut.lim() - 1 && S.rArrived) pushNote('<h3>쪽지</h3>' + vlet(['가주께.', '오늘도 떨던 이가', '차 한 잔 못 얻어 마시고 집에 갔습니다.', '다탁의 주전자가 식어 있습니다.'], '한서진 올림.', 'min(40vh,280px)'));   // 징조(한도 바로 앞)
   }
 }
 // 빌린 책을 안 돌려주다(일반 엔딩, 기획서 9-1): 세책 기한(사흘)을 넘길 때마다 하나, 셋이면 끝(LINE.limits.borrow). 넘기면 기한이 사흘 늘고 거간이 받으러 옴.
 const borrowed = () => Object.keys(S.borrowDue || {}).filter(id => S.books && S.books[id] === 'borrow');
 const borrowNear = () => borrowed().some(id => Date.now() >= S.borrowDue[id] - DAY_MS());   // 기한이 하루 안이거나 지남 → 거간이 받으러 옴
 END.borrow = { name:'빌린 책을 안 돌려주다', kind:'일반',
-  n: () => S.borrowLate || 0, lim: () => LINE.limits.borrow, omen(){},
+  n: () => S.borrowLate || 0, lim: () => LINE.limits.borrow + (techOn('eonhae') ? K.limEonhae : 0), omen(){},
   scene: () => ['세책점 거간이 사흘마다 대문을 두드렸다. 빌려 간 책을 내놓으라고.',
     '책장의 빌린 책들은 손때가 묻어 돌려줄 수 없게 되었다.',
     '거간은 책 대신 다른 것을 받아 적었다. 장부의 글자가 낯설었다.',
@@ -77,7 +77,7 @@ END.borrow = { name:'빌린 책을 안 돌려주다', kind:'일반',
   relics: [], gahun: null };
 function borrowTick(){   // 기한 넘김은 한 번에 하나만 셈(점검 11/4 — 셋을 함께 빌리면 0→3으로 뛰어 징조 없이 끝나던 것) · 기본은 비운 셈으로 끝 바로 앞에서 멈춤
   const late = borrowed().filter(id => Date.now() >= S.borrowDue[id]); if (!late.length) return;
-  if (holdEnd() && (S.borrowLate || 0) + 1 >= LINE.limits.borrow) return;
+  if (holdEnd() && (S.borrowLate || 0) + 1 >= END.borrow.lim()) return;
   for (const id of late) S.borrowDue[id] = Date.now() + borrowDays() * DAY_MS();
   S.borrowLate = (S.borrowLate || 0) + 1; save();
   if (typeof tlog === 'function') tlog('세책 기한 넘김: ' + late.join(',') + ' (' + S.borrowLate + ')');
@@ -90,7 +90,7 @@ HOOK.dolls.gate.push(() => {
 });
 function showCollector(){
   const late = S.borrowLate || 0;
-  openOv(`<h3>세책점 거간</h3>빌려 간 책을 받으러 왔다고 한다.${late === LINE.limits.borrow - 1 ? '<br>웃는 얼굴로, 이번이 마지막이라고 한다. 다음엔 책 대신 다른 것을 받아 가겠다고.' : late ? '<br>기한이 지났다며 장부에 무언가를 적는다.' : ''}`   // 징조(한도 바로 앞)
+  openOv(`<h3>세책점 거간</h3>빌려 간 책을 받으러 왔다고 한다.${late === END.borrow.lim() - 1 ? '<br>웃는 얼굴로, 이번이 마지막이라고 한다. 다음엔 책 대신 다른 것을 받아 가겠다고.' : late ? '<br>기한이 지났다며 장부에 무언가를 적는다.' : ''}`   // 징조(한도 바로 앞)
     + borrowed().map(id => `<div class="brow" style="cursor:default"><span class="bt">${BOOK_NAME[id]}</span><span class="bn"><span class="rec" data-ret="${id}" style="font-size:13px">돌려준다</span></span></div>`).join(''));
   ovBody.querySelectorAll('[data-ret]').forEach(el => el.addEventListener('click', ev => { ev.stopPropagation(); const id = el.dataset.ret;
     delete S.books[id]; delete S.borrowDue[id]; S.shelfOrder = (S.shelfOrder || []).filter(x => x !== id); ledger(`세책점에 ${BOOK_NAME[id]}을 돌려줌`); save(); sPlace();
@@ -144,7 +144,7 @@ RELIC.map_open = { name:'펼쳐진 지도', desc:'앞 대가 물가로 들고 �
 function seaTick(){
   if (caveLost() === K.seaLost - 1 && !(S.omen || {}).sea && working('ojr')){ S.omen = S.omen || {}; S.omen.sea = true; save();   // 징조(한도 바로 앞): 오정림 보고
     pushNote('<h3>쪽지</h3>' + vlet(['가주께.', '이경에 바닷가 쪽에서', '등불이 둘 보였습니다.', '굴 쪽입니다. 하나는 낯익은 걸음이었습니다.'], '오정림 올림.', 'min(44vh,320px)')); }
-  if (S.genInit && hasRelic('map_open') && !S.mapRelic){ S.mapRelic = true; S.mapViews = Math.max(S.mapViews || 0, 7); S.mapStudy = Math.max(S.mapStudy || 0, 999); save(); }   // 유품: 지도가 처음부터 다 풀려 있음
+  if (S.genInit && relicOn('map_open') && !S.mapRelic){ S.mapRelic = true; S.mapViews = Math.max(S.mapViews || 0, 7); S.mapStudy = Math.max(S.mapStudy || 0, 999); save(); }   // 유품: 지도가 처음부터 다 풀려 있음
 }
 mapStage.addEventListener('pointerdown', e => {                                        // 한서진이 밤에 굴로 간 사이(19_deep caveTick), 밤에 지도의 굴을 짚으면 따라감
   const er = S.errs.sj; if (destPick || mapLoupeOn || !isNight() || !er || !er.cave || errScene('sj') === 'seogo') return;
@@ -221,7 +221,7 @@ function endsTick(dt){
     if (S.trace === 'eyes'){ S.docSeen = true; S.docFrom = dayKey(); }                // 의원이 먼저 와 있음
     if (S.trace === 'borrow'){ S.bookSale = true; S.dealerAt = Date.now(); }           // 세책점 거간이 첫날부터
     save(); }
-  if (S.genInit && hasRelic('eye') && !S.eyeRelic){ S.eyeRelic = true; S.D = (S.D || 0) + K.eyeRelicD; S.mad = (S.mad || 0) + K.eyeRelicMad; save(); }
+  if (S.genInit && relicOn('eye') && !S.eyeRelic){ S.eyeRelic = true; S.D = (S.D || 0) + K.eyeRelicD; S.mad = (S.mad || 0) + K.eyeRelicMad; save(); }
 }
 // 불이 번지다 징조: 등잔 창에 "기름이 줄었다"
 HOOK.ov.push(() => { if (!S.oilLow) return; const h = ovBody.querySelector('h3'); if (h && h.textContent.includes('등잔')){ const d = document.createElement('div'); d.style.cssText = 'font-size:13px;margin-top:6px'; d.textContent = '기름이 줄었다. 불씨가 전보다 커 보인다.'; h.after(d); } });
